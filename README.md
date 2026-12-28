@@ -15,6 +15,8 @@ The [Android app](https://github.com/EvanBoyar/wimwave) does more and keeps bett
 4. Type in the frequency on the radio. The dial now matches your screen.
 5. Pick a test tone, the microphone or an audio file, and tap **Transmit**.
 
+While it transmits, the arrow buttons tune up and down, and so do the arrow keys on a computer.
+
 It sends AM, and narrow FM for radios that receive it. Sound is handled on the phone and isn't uploaded anywhere.
 
 ## What to expect
@@ -22,6 +24,9 @@ It sends AM, and narrow FM for radios that receive it. Sound is handled on the p
 - **Android** should work best, ideally in Chrome. A browser can't choose exactly when each picture appears, so there may be
   some crackle.
 - **iPhones** don't let a page use the whole screen, which adds buzz. Adding the page to the Home Screen should help.
+- **Computers** mostly have LCD screens, which flip the voltage from column to column. That cancels plain stripes, so there are
+  eight stripe patterns to choose from. While the beacon plays, step through them with the left and right arrow keys and
+  stop on the loudest.
 - **Phones set below their full resolution** blur the stripes. Pick the highest resolution in the phone's display settings.
 
 ## Hosting it

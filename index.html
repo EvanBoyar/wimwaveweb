@@ -95,6 +95,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #rail .strong{min-height:52px}
 #rail .plain{min-height:44px;width:100%;color:var(--letter);font-weight:500}
 #rail .push{margin-top:auto}
+#rail .icon{width:100%;color:var(--letter);border-radius:10px}
+#rail .icon:active{background:rgba(226,245,255,.16)}
+#rail .pair{display:flex;margin:4px 0}
+#showing{width:100%}
+@media (hover:hover){#rail .icon:hover{background:rgba(226,245,255,.12)}#rail{width:148px}}
 </style>
 </head>
 <body>
@@ -120,6 +125,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <li>Set the radio to AM and lay it against the screen.</li>
       <li>Tap Start. The page beeps: one long, two short.</li>
       <li id="where"></li>
+      <li id="tryAll" hidden>If you hear beeps but they're faint or harsh, step through the eight stripe patterns and stop on the loudest. If you hear nothing in that range, change the pattern and tune through it again.</li>
     </ol>
     <div class="foot"><button class="strong" id="beaconGo">Start</button></div>
   </div>
@@ -168,7 +174,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="set"><b>Your screen</b><p class="small quiet" id="screenText"></p></div>
     <div class="set"><b>Line rate</b><p class="small quiet" id="rateText"></p><p class="small quiet" style="margin-top:6px">How fast your screen draws. It decides how closely the dial matches a real radio.</p>
       <div style="margin-left:-12px"><button class="link" data-go="find">Find it with a radio</button><button class="link" id="resetRate">Reset</button></div></div>
-    <div class="set"><b>If you hear nothing</b><p class="small quiet">Use full brightness and turn off battery saver. If your phone lets you choose a screen resolution, pick the highest, because a scaled picture blurs the stripes. Hold the phone upright, and move the radio around the screen: the best spot varies.</p></div>
+    <div class="set"><b>Stripe pattern</b><p class="small quiet">Phones with OLED screens need pattern 1. LCD screens, as in most computers, cancel plain stripes, so one of the others is louder. The beacon is the easiest way to compare them.</p><div class="keys" style="margin-top:10px" id="patternKeys"></div></div>
+    <div class="set"><b>If you hear nothing</b><p class="small quiet">Use full brightness and turn off battery saver. If you can choose a screen resolution, pick the screen's own or the highest, because a scaled picture blurs the stripes. Hold a phone upright. Move the radio around the screen, because the best spot varies, and on a computer set the browser's zoom to 100%.</p></div>
     <div class="set" style="border:0"><b>The Android app does more</b><p class="small quiet">It keeps better time, and adds SSB, Morse, teletype, pictures and WSPR.</p><p style="margin-top:4px"><a class="link" style="padding:0" href="https://github.com/EvanBoyar/wimwave">Get it, or read how this works</a></p></div>
   </div>
 </main>
@@ -177,7 +184,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <canvas></canvas>
   <div id="rail" class="glass">
     <div id="guide" hidden><p style="font-weight:500">Tune slowly</p><p class="small" id="guideText" style="margin-top:8px"></p></div>
-    <div id="showing"><p class="mhz" id="airKhz"></p><p id="airMode" style="opacity:.8"></p></div>
+    <div id="patterns"><p style="font-weight:500" id="patternNow"></p><div class="pair"><button class="icon" id="prev" aria-label="Previous pattern"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="next" aria-label="Next pattern"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div><p class="small">Try them all, and stop on the loudest.</p></div>
+    <div id="showing"><button class="icon" id="airUp" aria-label="Tune up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><p class="mhz" id="airKhz"></p><p id="airMode" style="opacity:.8"></p><button class="icon" id="airDown" aria-label="Tune down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div>
+    <p class="small" id="keys" style="opacity:.8"></p>
     <p class="small" id="airNote"></p>
     <button class="strong push" id="stop">Stop</button>
     <button class="plain small" id="hide">Hide this</button>
@@ -219,11 +228,17 @@ function watchSpeed() {
 }
 
 /* ---- state ---- */
+const computer = matchMedia('(pointer:fine) and (hover:hover)').matches;
+/* LCDs flip the voltage from column to column, and some from line to line, so plain stripes cancel out. Each pattern undoes
+   one way of flipping. 0 is plain, for phones. 1 to 3 flip by colour, pixel or pair, and 4 to 7 are the same with lines. */
+const PATTERNS = 8;
+let pattern = store.get('pattern', 0);
+function setPattern(n) { pattern = (n + PATTERNS) % PATTERNS; store.set('pattern', pattern); $('patternNow').textContent = `Pattern ${pattern + 1} of ${PATTERNS}`; show(); }
 let khz = store.get('khz', 1000), mode = store.get('mode', 'AM'), step = store.get('step', 10), src = 'tone', page = '', sound = null;
 const plan = () => Tx.nearest(khz * 1000, mode, rate());
 const text = k => (Math.round(k * 10) / 10).toString();
 
-function tune(k) { khz = Math.min(30000, Math.max(100, Math.round(k * 10) / 10)); store.set('khz', khz); show(); }
+function tune(k) { khz = Math.min(30000, Math.max(100, Math.round(k * 10) / 10)); store.set('khz', khz); if (live?.retune) { live.retune(); rail(true); } show(); }
 function go(p) {
   page = p;
   for (const m of document.querySelectorAll('main')) m.hidden = m.id !== p;
@@ -243,7 +258,8 @@ function show() {
     $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : known ? 'Already measured for this phone.' : 'This is a guess until you find your signal.'}`;
     $('resetRate').hidden = !lines;
   }
-  if (page !== 'main') return;
+  for (const x of document.querySelectorAll('[data-pattern]')) x.setAttribute('aria-pressed', +x.dataset.pattern === pattern);
+  if (page !== 'main' || live) return;
   const p = plan(), db = Tx.strength(p.hz, rate()), near = Math.abs(p.hz / 1000 - khz) < 0.3;
   if (document.activeElement !== $('khz')) $('khz').value = text(khz);
   $('khz').style.fontSize = text(khz).length > 5 ? '56px' : ''; $('khz').style.width = Math.max(3, text(khz).replace('.', '').length + 0.3) + 'ch';
@@ -253,7 +269,7 @@ function show() {
   for (const x of document.querySelectorAll('[data-step]')) x.setAttribute('aria-pressed', +x.dataset.step === step);
   for (const x of document.querySelectorAll('[data-src]')) x.setAttribute('aria-checked', x.dataset.src === src);
   const at = text(near ? khz : p.hz / 1000);
-  $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines || known ? `Set your radio to ${at} ${mode} and lay it on the screen` : `Set your radio near ${at} ${mode}. Use the beacon first for an exact match`);
+  $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines || known ? `Set your radio to ${at} ${mode} and ${computer ? 'hold it against' : 'lay it on'} the screen` : `Set your radio near ${at} ${mode}. Use the beacon first for an exact match`);
   $('send').disabled = src === 'file' && !sound;
   drawScale();
 }
@@ -284,10 +300,11 @@ function drawScale() {
   c.onpointerup = c.onpointercancel = () => { from = null; };
 }
 const nudge = d => tune(khz % step ? (d > 0 ? Math.ceil(khz / step) : Math.floor(khz / step)) * step : khz + d * step);
-for (const [id, d] of [['up', 1], ['down', -1]]) {
-  let t; const off = () => { clearTimeout(t); clearInterval(t); };
-  $(id).onclick = () => nudge(d);
-  $(id).onpointerdown = () => { t = setTimeout(() => { t = setInterval(() => nudge(d), 90); }, 450); };
+/** One step for a tap, and more for as long as it is held. */
+for (const [id, d] of [['up', 1], ['down', -1], ['airUp', 1], ['airDown', -1]]) {
+  let t, held = false; const off = () => { clearTimeout(t); clearInterval(t); };
+  $(id).onclick = () => { if (!held) nudge(d); held = false; };
+  $(id).onpointerdown = () => { off(); held = false; t = setTimeout(() => { held = true; t = setInterval(() => nudge(d), 90); }, 450); };
   $(id).onpointerup = $(id).onpointerleave = $(id).onpointercancel = off;
 }
 const typed = v => { const n = parseFloat(String(v).replace(',', '.')); return n > 0 ? (n < 30 ? n * 1000 : n) : NaN; };
@@ -350,15 +367,15 @@ function painter() {
   const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\n' + code); gl.compileShader(s); return s; };
   const p = gl.createProgram();
   gl.attachShader(p, make(gl.VERTEX_SHADER, 'void main(){vec2 v=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(v,0,1);}'));
-  gl.attachShader(p, make(gl.FRAGMENT_SHADER, 'precision highp float;precision highp int;uniform highp sampler2D t;uniform int h;out vec4 c;void main(){c=vec4(vec3(texelFetch(t,ivec2(0,h-1-int(gl_FragCoord.y)),0).r),1);}'));
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, 'precision highp float;precision highp int;uniform highp sampler2D t;uniform int h;uniform int k;out vec4 c;void main(){int x=int(gl_FragCoord.x),y=h-1-int(gl_FragCoord.y);float v=texelFetch(t,ivec2(0,y),0).r;ivec3 s=ivec3(0,1,2)+3*x;int col=k&3;ivec3 f=col==1?s&1:col==2?ivec3(x&1):col==3?(s>>1)&1:ivec3(0);if(k>3)f=f^ivec3(y&1);c=vec4(mix(vec3(v),vec3(1.-v),vec3(f)),1);}'));
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
   gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST);
-  const size = gl.getUniformLocation(p, 'h');
+  const size = gl.getUniformLocation(p, 'h'), kind = gl.getUniformLocation(p, 'k');
   return buf => {
     if (gl.drawingBufferHeight !== buf.length) return;
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.uniform1i(size, buf.length);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.uniform1i(size, buf.length); gl.uniform1i(kind, pattern);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, buf.length, 0, gl.RED, gl.UNSIGNED_BYTE, buf); gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
@@ -378,7 +395,7 @@ async function start(beacon) {
   say('');
   const me = live = { beacon, rows: 0, ended: false };
   air.hidden = false; rail(true);
-  $('guide').hidden = !beacon; $('showing').hidden = beacon; $('hide').textContent = beacon ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
+  $('guide').hidden = !beacon; $('showing').hidden = beacon; $('patterns').hidden = !beacon || !(computer || pattern); $('keys').hidden = !computer; $('keys').textContent = beacon ? 'Left and right arrow keys change the pattern.' : 'Up and down arrow keys tune.'; setPattern(pattern); $('hide').textContent = beacon ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
   $('stop').textContent = beacon ? 'I hear it' : 'Stop';
   if (beacon) $('guideText').textContent = `${find.range[0]} to ${find.range[1]} kHz on AM. Stop at one long beep and two short.`;
   if (canFill) { try { await air.requestFullscreen({ navigationUI: 'hide' }); me.full = true; screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} }
@@ -405,7 +422,7 @@ async function start(beacon) {
     if (!sender) {
       const total = Math.max(lineCount(), me.rows);
       sender = new Tx.Sender({ mode: beacon ? 'AM' : mode, rows: me.rows, lines: total, refresh: hzNow(), next, plain: beacon, plan: null }); sender.plan = aim();
-      if (!beacon) { $('airKhz').textContent = label(); $('airMode').textContent = mode; }
+      if (!beacon) { $('airKhz').textContent = label(); $('airMode').textContent = mode; me.retune = () => { sender.plan = aim(); $('airKhz').textContent = label(); }; }
     }
     if (sender.rows !== me.rows || !buf) { sender.rows = me.rows; sender.lines = Math.max(lineCount(), me.rows); buf = new Uint8Array(me.rows); }
     // Follow the real speed, which can differ from the one it was found at.
@@ -432,7 +449,8 @@ function stop(why) {
   else show();
   if (why) { if (page !== 'main') go('main'); say(why); }
 }
-function rail(on) { $('rail').hidden = !on; clearTimeout(rail.timer); if (on && live && !live.beacon) rail.timer = setTimeout(() => rail(false), 5000); }
+function rail(on) { $('rail').hidden = !on; air.style.cursor = on ? '' : 'none'; clearTimeout(rail.timer); if (on && live && !live.beacon) rail.timer = setTimeout(() => rail(false), 5000); }
+air.onpointermove = e => { if (e.pointerType === 'mouse' && live && !live.beacon && (Math.abs(e.movementX) + Math.abs(e.movementY) > 1)) rail(true); };
 glass.onclick = () => { if (live && !live.beacon) rail($('rail').hidden); };
 $('hide').onclick = () => { if (live?.beacon) { stop('Stopped.'); go('find'); } else rail(false); };
 $('stop').onclick = () => stop();
@@ -440,7 +458,15 @@ $('send').onclick = () => start(false);
 $('beaconGo').onclick = () => start(true);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && live?.full) { if (live.beacon) { stop('Stopped.'); go('find'); } else stop(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && live) { const b = live.beacon; stop('Stopped, because the page left the screen.'); if (b) go('find'); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && live) stop(); });
+for (const [id, d] of [['prev', -1], ['next', 1]]) $(id).onclick = () => setPattern(pattern + d);
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const typing = /^(INPUT|SELECT)$/.test(document.activeElement?.tagName || '') && !live, turn = { ArrowUp: 1, ArrowDown: -1 }[e.key], swap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (e.key === 'Escape' && live) return stop(live.beacon ? 'Stopped.' : undefined);
+  if (typing) { if (turn && document.activeElement === $('khz')) { e.preventDefault(); document.activeElement.blur(); nudge(turn); } return; }
+  if (turn && page === 'main' && !live?.beacon) { e.preventDefault(); nudge(turn); }
+  if (swap && live) { e.preventDefault(); setPattern(pattern + swap); if (!live.beacon) rail(true); }
+});
 
 /* ---- finding the line rate ---- */
 const find = { range: [720, 790] }, found = { hz: 60 };
@@ -464,6 +490,8 @@ $('heardForm').onsubmit = e => {
 };
 $('resetRate').onclick = () => { lines = refresh = null; store.set('lines', null); store.set('refresh', null); show(); };
 
+$('patternKeys').append(...Array.from({ length: PATTERNS }, (_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.dataset.pattern = i; b.onclick = () => setPattern(i); return b; }));
+$('tryAll').hidden = !computer;
 $('appleNote').hidden = !apple || !!navigator.standalone;
 addEventListener('resize', show);
 document.fonts?.ready.then(show);
