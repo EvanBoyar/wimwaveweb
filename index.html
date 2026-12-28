@@ -151,7 +151,7 @@ strong{font-weight:600}
 
 #air{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;background:#000;z-index:9;touch-action:none}
 #air canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
-#rail{position:absolute;top:0;right:0;bottom:0;width:112px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:calc(20px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom))}
+#rail{position:absolute;top:0;right:0;bottom:0;width:112px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom))}
 #rail .mhz{font:500 34px/1 Dial}
 #rail .strong{min-height:52px}
 #rail .plain{min-height:44px;width:100%;color:var(--letter);font-weight:500}
@@ -160,6 +160,7 @@ strong{font-weight:600}
 #rail .icon:active{background:rgba(226,245,255,.16)}
 #rail .pair{display:flex;margin:4px 0}
 #showing{width:100%}
+#keys{white-space:pre-line}
 #rail .by{gap:4px;margin-top:10px}
 .by button{flex:1;min-height:40px;border-radius:7px;font-weight:500;font-size:15px;white-space:nowrap;color:var(--letter)}
 .by button[aria-pressed=true]{background:var(--letter);color:#0b3c60}
@@ -252,8 +253,8 @@ strong{font-weight:600}
   <div id="rail" class="glass">
     <div id="guide" hidden><p style="font-weight:500" id="guideHead"></p><p class="small" id="guideText" style="margin-top:8px"></p><div class="track" id="track"><i></i></div>
       <div id="trim"><button class="icon" id="more" aria-label="Up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><button class="icon" id="less" aria-label="Down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
-    <div id="patterns"><p style="font-weight:500" id="patternNow"></p><div class="pair"><button class="icon" id="prev" aria-label="Previous pattern"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="next" aria-label="Next pattern"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
     <div id="showing"><button class="icon" id="airUp" aria-label="Tune up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><p class="mhz" id="airKhz"></p><p id="airMode" style="opacity:.8"></p><button class="icon" id="airDown" aria-label="Tune down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button><div class="pair by" role="group" aria-label="Step size"><button data-step="10">10 kHz</button><button data-step="1">1 kHz</button></div></div>
+    <div id="patterns"><p style="font-weight:500" id="patternNow"></p><div class="pair"><button class="icon" id="prev" aria-label="Previous pattern"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="next" aria-label="Next pattern"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
     <p class="small" id="keys" style="opacity:.8"></p>
     <p class="small" id="airNote"></p>
     <button class="strong push" id="stop">Stop</button>
@@ -469,8 +470,8 @@ async function start(kind) {
   say('');
   const me = live = { find, kind, rows: 0, ended: false };
   air.hidden = false; rail(true);
-  $('guide').hidden = !find; $('showing').hidden = find; $('trim').hidden = true; $('patterns').hidden = kind !== 'ear' || !computer; $('hide').textContent = find ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
-  $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? 'Left and right arrow keys change the pattern.' : 'Up and down arrow keys tune. Hold Shift for 1 kHz.'; setPattern(pattern);
+  $('guide').hidden = !find; $('showing').hidden = find; $('trim').hidden = true; $('patterns').hidden = kind === 'auto' || !(computer || pattern); $('hide').textContent = find ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
+  $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? '← → pattern' : '↑ ↓ tune\nShift for 1 kHz\n← → pattern'; setPattern(pattern);
   $('stop').textContent = find ? 'I hear it' : 'Stop'; $('stop').hidden = kind === 'auto';
   if (find) guide('Getting ready', 'Leave the radio alone', 0);
   if (canFill) { try { await air.requestFullscreen({ navigationUI: 'hide' }); me.full = true; screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} }
@@ -537,7 +538,7 @@ $('auto').onclick = () => start('auto');
 $('ear').onclick = () => start('ear');
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && live?.full) { if (live.find) quit(''); else stop(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && live) { const t = 'Stopped, because the page left the screen.'; if (live.find) quit(t); else stop(t); } });
-for (const [id, d] of [['prev', -1], ['next', 1]]) $(id).onclick = () => setPattern(pattern + d);
+for (const [id, d] of [['prev', -1], ['next', 1]]) $(id).onclick = () => { setPattern(pattern + d); rail(true); };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const typing = /^(INPUT|SELECT)$/.test(document.activeElement?.tagName || '') && !live, turn = { ArrowUp: 1, ArrowDown: -1 }[e.key], swap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
