@@ -27,35 +27,24 @@
     return 20 * Math.log10(Math.max(1e-4, held(hz) / held((Math.round(740e3 / rate - 0.5) + 0.5) * rate)));
   }
 
-  /**
-   * Radio settings, in kHz, for finding a screen's line count. The radio stays put while the page tries every count from
-   * [LEAST] to about a tenth more than the panel has rows, and only the right one should land on it. A wave and its mirror
-   * image can both land there, so this looks for settings where the mirror image stays out of the way all along.
-   */
-  const LEAST = 0.985;
-  function parks(rows, refresh) {
-    const rough = most => [600, 800, 1000, 1200, 1400].map(khz => ({ khz, k: -1, most }));
-    for (const most of [1.1, 1.08, 1.06, 1.04]) {
-      const good = [];
-      for (let khz = 540; khz <= 1700; khz += 10) {
-        const slow = rows * LEAST * refresh, fast = rows * most * refresh, k = Math.floor(khz * 1000 / slow);
-        if (khz * 1000 / slow - k < 0.5 - 5200 / slow && khz * 1000 / fast - k > 5200 / fast) good.push({ khz, k, most });
-      }
-      if (good.length) { const best = spread(good); return best.length > 2 ? best : [...best, ...spread(rough(most).filter(x => best.every(o => Math.abs(o.khz - x.khz) > 60)))].slice(0, 4); }
-    }
-    // Slow screens have no such setting in the AM band, so the likeliest of the counts that fit has to do.
-    return spread(rough(1.08));
-  }
-  function spread(list) {
+  /* A wave of [part] turns a line comes out at every multiple of the line rate, that far above and below it. So trying each
+     part from none to a half reaches a radio wherever it is, without knowing its frequency or the screen's. */
+
+  /** Everywhere in the AM band, in kHz, that a wave of [part] turns a line comes out. */
+  function places(part, rate) {
     const out = [];
-    for (const x of [...list].sort((a, b) => Math.abs(a.khz - 950) - Math.abs(b.khz - 950))) if (out.length < 4 && out.every(o => Math.abs(o.khz - x.khz) >= 20)) out.push(x);
-    return out.length > 1 ? out : list.slice(0, 4);
+    for (let n = 0; n * rate < 1.8e6; n++) for (const side of [1, -1]) { const f = (n + side * part) * rate / 1000; if (f >= 530 && f <= 1710) out.push(f); }
+    return out;
   }
 
-  /** The pattern that puts a wave on [park] if the screen draws [lines] lines. */
-  function aimAt(park, lines, refresh) {
-    const rate = lines * refresh;
-    return park.k < 0 ? nearest(park.khz * 1000, 'AM', rate) : { mode: 'AM', n: park.k, side: 1, offset: park.khz * 1000 - park.k * rate, hz: park.khz * 1000 };
+  /** The line count that puts that wave on [khz], or 0 if no sensible count does. Screens leave a few percent of lines blank. */
+  function countAt(khz, part, rows, refresh) {
+    let best = 0, odds = 1;
+    for (let n = 0; n < 60; n++) for (const side of [1, -1]) {
+      const lines = khz * 1000 / (n + side * part) / refresh, blank = lines / rows - 1;
+      if (blank > -0.01 && blank < 0.12 && Math.abs(blank - 0.025) < odds) { odds = Math.abs(blank - 0.025); best = lines; }
+    }
+    return best;
   }
 
   /** How far the search tone stands out of the sound around it, in dB. */
@@ -198,6 +187,6 @@
     }
   }
 
-  const api = { FS, trueRows, tidy, nearest, strength, LEAST, parks, aimAt, heard, middle, tone, searchTone, warble, Sender, RefreshClock };
+  const api = { FS, trueRows, tidy, nearest, strength, places, countAt, heard, middle, tone, searchTone, warble, Sender, RefreshClock };
   if (typeof module !== 'undefined') module.exports = api; else root.Tx = api;
 })(this);

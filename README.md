@@ -13,7 +13,8 @@ photosensitive epilepsy.
 ## Using it
 
 1. Turn the screen brightness all the way up, and turn off battery saver.
-2. Tap **Match my radio**, set an AM radio to roughly the frequency shown, and lay it against the screen.
+2. Tap **Match my radio** and lay an AM radio against the screen, tuned to any spot without a station. If you know what
+   frequency it's on, type it in and the page's dial will agree with the radio's.
 3. Leave the radio alone. The page moves its signal until the microphone hears it land there, which takes a minute or so. If
    you'd rather not use the microphone, you can listen for it yourself.
 4. Pick a test tone, the microphone or an audio file, and tap **Transmit**.

@@ -91,9 +91,12 @@ strong{font-weight:600}
 .park{border-radius:14px;padding:16px 21px 18px}
 .park .big{font:500 66px/1.02 Dial}
 .park .big small{font-size:26px;margin-left:10px;opacity:.75}
-.park .keys{margin-top:12px}
-.park .keys button{border-color:rgba(226,245,255,.35)}
-.park .keys button[aria-pressed=true]{background:var(--letter);border-color:var(--letter);color:#0b3c60}
+.park{display:grid;gap:4px}
+.park p:first-child{font-weight:500}
+.park .big{display:flex;align-items:baseline;border-bottom:2px solid rgba(226,245,255,.5)}
+.park .big:focus-within{border-color:var(--letter)}
+.park input{width:100%;min-width:0;border:0;padding:0;background:none;outline:none;color:var(--letter);font:inherit}
+.park input::placeholder{color:var(--letter);opacity:.35}
 #patternKeys{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px;max-width:440px}
 #patternKeys button{padding:0}
 .pic{padding:14px}
@@ -135,7 +138,7 @@ strong{font-weight:600}
   .flow.two{display:grid;grid-template-columns:5fr 6fr;gap:44px;align-items:stretch}
   .flow h2{font-size:38px}
   .pic{height:auto;min-height:400px}
-  .park{display:flex;flex-direction:column;justify-content:center;padding:32px 36px}
+  .park{align-content:center;padding:32px 36px;gap:10px}
   .park .big{font-size:128px}
   .park .big small{font-size:36px}
   .flow .foot{grid-template-columns:auto auto;justify-content:start;gap:12px;align-items:center}
@@ -187,12 +190,13 @@ strong{font-weight:600}
 <main id="find" class="page" hidden>
   <div class="bar"><h1>Match my radio</h1><button class="icon" data-go="main" aria-label="Close"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="flow two">
-    <div class="glass park"><p>Set your radio to about</p><p class="big"><span id="parkAt"></span><small>AM</small></p><p class="small">and leave it there. It doesn't have to be exact. If there's a station, use another:</p><div class="keys" id="parks"></div></div>
+    <div class="glass park"><p>Leave your radio on AM, wherever it is now</p><label class="small" for="says">What does it say? Skip this if you can't tell.</label><p class="big"><input id="says" inputmode="decimal" autocomplete="off" placeholder="?"><small>kHz</small></p></div>
     <div class="col">
-      <p>Every screen draws at its own speed. The page tries each speed in turn until its signal lands on your radio, so you don't have to tune.</p>
+      <p>The page moves its signal until it lands on your radio, so you don't have to tune.</p>
       <ol>
         <li>Turn the screen brightness all the way up, and turn off battery saver.</li>
         <li id="holdIt"></li>
+        <li>If you hear a station, move the radio a little until you don't.</li>
         <li>Turn the radio up so this device's microphone can hear it.</li>
       </ol>
       <p id="findNote" class="note small" style="margin:0" role="status" hidden></p>
@@ -271,7 +275,7 @@ let known = null;
 navigator.userAgentData?.getHighEntropyValues?.(['model']).then(d => { known = MEASURED[d.model] || null; show(); }).catch(() => {});
 const USUAL = [60, 72, 75, 90, 96, 100, 120, 144, 165, 240];
 const usual = hz => { const n = USUAL.reduce((a, b) => Math.abs(b - hz) < Math.abs(a - hz) ? b : a); return Math.abs(n / hz - 1) < 0.03 ? n : hz; };
-let screenHz = 60, park = null;
+let screenHz = 60;
 let lines = store.get('lines', null), refresh = store.get('refresh', null);
 const lineCount = () => Tx.tidy(lines || known?.lines || panelRows() * 1.02, known?.lines);
 const hzNow = () => refresh || (known?.usual === screenHz ? known.hz : screenHz);
@@ -310,14 +314,11 @@ function say(t) { $('note').textContent = t; $('note').hidden = !t; }
 
 function show() {
   if (page === 'find') {
-    const list = Tx.parks(panelRows(), hzNow()); if (!list.some(p => p.khz === park?.khz)) park = list[0];
-    $('parkAt').textContent = park.khz;
-    $('parks').replaceChildren(...list.map(p => { const b = document.createElement('button'); b.textContent = p.khz; b.setAttribute('aria-pressed', p.khz === park.khz); b.onclick = () => { park = p; show(); }; return b; }));
     $('holdIt').textContent = `${computer ? 'Hold' : 'Lay'} the radio against the screen. Its AM antenna is inside, so the best side varies.`;
   }
   if (page === 'settings') {
     $('screenText').textContent = `${panelRows().toLocaleString()} lines tall, refreshing about ${Math.round(hzNow())} times a second`;
-    $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : known ? 'Already measured for this phone.' : 'This is a guess until you match your radio.'}`;
+    $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : known ? 'Already measured for this phone.' : 'This is a guess until you match a radio and type in its frequency.'}`;
     $('resetRate').hidden = !lines;
   }
   for (const x of document.querySelectorAll('[data-pattern]')) x.setAttribute('aria-pressed', +x.dataset.pattern === pattern);
@@ -331,7 +332,9 @@ function show() {
   for (const x of document.querySelectorAll('[data-step]')) x.setAttribute('aria-pressed', +x.dataset.step === step);
   for (const x of document.querySelectorAll('[data-src]')) x.setAttribute('aria-checked', x.dataset.src === src);
   const at = text(near ? khz : p.hz / 1000);
-  $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines || known ? `Set your radio to ${at} ${mode} and ${computer ? 'hold it against' : 'lay it on'} the screen` : `Set your radio near ${at} ${mode}. Match your radio first for an exact dial`);
+  // Found by ear or microphone, with no number to go by: the radio is already in the right place.
+  if (!lines && khz === store.get('foundAt', 0)) $('tip').textContent = `Leave your radio where it is, and ${computer ? 'hold it against' : 'lay it on'} the screen`;
+  else $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines || known ? `Set your radio to ${at} ${mode} and ${computer ? 'hold it against' : 'lay it on'} the screen` : `Set your radio near ${at} ${mode}. Match it for an exact dial`);
   $('send').disabled = src === 'file' && !sound;
   drawScale();
 }
@@ -466,7 +469,7 @@ async function start(kind) {
   $('guide').hidden = !find; $('showing').hidden = find; $('trim').hidden = true; $('patterns').hidden = kind !== 'ear' || !computer; $('hide').textContent = find ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
   $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? 'Left and right arrow keys change the pattern.' : 'Up and down arrow keys tune.'; setPattern(pattern);
   $('stop').textContent = find ? 'I hear it' : 'Stop'; $('stop').hidden = kind === 'auto';
-  if (find) guide('Getting ready', `Radio on ${park.khz} AM`, 0);
+  if (find) guide('Getting ready', 'Leave the radio alone', 0);
   if (canFill) { try { await air.requestFullscreen({ navigationUI: 'hide' }); me.full = true; screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} }
   if (live !== me) return;
   let next, mic;
@@ -485,7 +488,7 @@ async function start(kind) {
   try { sizer.observe(glass, { box: 'device-pixel-content-box' }); } catch { sizer.observe(glass); }
   navigator.wakeLock?.request('screen').then(l => { if (live === me) me.lock = l; else l.release(); }).catch(() => {});
   const clock = new Tx.RefreshClock(screenHz); let sender, buf, shown = 0;
-  const aim = () => find ? Tx.aimAt(park, sender.lines, sender.refresh) : Tx.nearest(khz * 1000, mode, sender.rate);
+  const aim = () => find ? { n: 0, side: 1, offset: sender.rate / 4 } : Tx.nearest(khz * 1000, mode, sender.rate);
   const label = () => { const k = sender.plan.hz / 1000; return text(Math.abs(k - khz) < 0.3 ? khz : k); };
   const frame = now => {
     if (live !== me) return;
@@ -493,7 +496,7 @@ async function start(kind) {
     const n = clock.add(now);
     if (!me.rows || !n) return;
     if (!sender) {
-      sender = me.sender = new Tx.Sender({ mode: find ? 'AM' : mode, rows: me.rows, lines: find ? 2 * Math.ceil(panelRows() * Tx.LEAST / 2) : lineCount(), refresh: hzNow(), next, plain: find, plan: null }); sender.plan = aim();
+      sender = me.sender = new Tx.Sender({ mode: find ? 'AM' : mode, rows: me.rows, lines: lineCount(), refresh: hzNow(), next, plain: find, plan: null }); sender.plan = aim();
       if (find) search(me, sender, clock);
       else { $('airKhz').textContent = label(); $('airMode').textContent = mode; me.retune = () => { sender.plan = aim(); $('airKhz').textContent = label(); }; }
     }
@@ -548,68 +551,71 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 function guide(head, body, part) { $('guideHead').textContent = head; $('guideText').textContent = body; $('track').hidden = part === undefined; if (part !== undefined) $('track').firstElementChild.style.width = `${Math.round(part * 100)}%`; }
 function quit(t) { stop(); go('find'); sayFind(t); }
 
-/** The radio stays on one spot. This moves the signal, one line count after another, until it lands there. */
+/** The radio stays put. This moves the signal, a few kHz at a time, until it lands there. */
 async function search(me, sender, clock) {
-  const gone = () => live !== me, rows = panelRows(), from = 2 * Math.ceil(rows * Tx.LEAST / 2), to = 2 * Math.floor(rows * park.most / 2);
-  // A line more moves the signal further on a screen with fewer lines. This is about 3.5 kHz, inside what a radio hears.
-  const step = Math.max(2, Math.min(8, 2 * Math.round(rows * 1.75 / park.khz)));
+  const gone = () => live !== me, says = typed($('says').value);
   const wait = async ms => { await pause(ms); return gone(); };
   for (let i = 0; i < 50 && !clock.hz; i++) if (await wait(100)) return;
   const speed = () => known?.hz || clock.hz || hzNow();
   sender.refresh = speed();
-  const put = n => { sender.lines = n; sender.plan = Tx.aimAt(park, n, sender.refresh); };
-  const done = n => {
-    // The refresh rate reads truer now than at the start, and it is the two multiplied that was found.
-    const hz = speed(), rate = n * sender.refresh;
-    lines = Tx.tidy(rate / hz, known?.lines); refresh = hz; store.set('lines', lines); store.set('refresh', refresh);
-    mode = 'AM'; store.set('mode', mode); khz = park.khz; store.set('khz', khz);
-    stop(); go('main'); say(`Matched. Leave the radio on ${khz} and tap Transmit, or tune both to somewhere else.`);
+  // Every distance from a multiple of the line rate, in Hz. Near a multiple there is no signal. Near half way there are two that
+  // whistle together, except exactly half way, where they add up.
+  const rate = sender.rate, half = rate / 2, first = 5000, last = half - 5000, spots = [];
+  const put = o => { sender.plan = { mode: 'AM', n: 0, side: 1, offset: o }; };
+  const settle = o => o > last + 1500 ? half : Math.min(last, Math.max(first, o));
+  const done = o => {
+    const part = settle(o) / rate, hz = speed();
+    let n = says ? Tx.countAt(says, part, panelRows(), hz) : 0, to;
+    refresh = hz; store.set('refresh', hz);
+    if (n) { lines = Tx.tidy(n, known?.lines); store.set('lines', lines); }
+    // The signal comes out in several places at once. Without a number from the radio, any of them will do.
+    const all = Tx.places(part, lineCount() * hz); to = all.reduce((a, f) => Math.abs(f - (says || 900)) < Math.abs(a - (says || 900)) ? f : a, all[0]);
+    mode = 'AM'; store.set('mode', mode); khz = n ? says : Math.round(to * 10) / 10; store.set('khz', khz);
+    store.set('foundAt', n ? null : khz);
+    stop(); go('main');
+    say(n ? 'Matched. Tap Transmit.' : says ? `Found your radio, though ${text(says)} doesn't fit this screen, so the dial won't agree with it. Leave the radio alone and tap Transmit.` : "Found your radio. Leave it alone and tap Transmit. The dial here won't agree with it.");
   };
 
   if (me.kind === 'ear') {
-    let n = from, held = false;
-    const intro = () => { guide('Listen', `Leave the radio on ${park.khz} AM. Tap below the moment you hear two notes warbling.`, 0); $('stop').textContent = 'I hear it'; $('trim').hidden = true; me.trim = null; };
-    intro();
+    let o = first, held = false;
+    guide('Listen', 'Leave the radio alone. Tap below the moment you hear two notes warbling.', 0);
     me.press = () => {
-      if (held) return done(n);
+      if (held) return done(o);
       // By the time someone has reacted, the signal has moved on a little.
-      held = true; n = Math.max(from, n - 2 * Math.round(rows / 350)); put(n);
+      held = true; o = Math.max(first, o - 6000); put(o);
       guide('Make it clear', 'Step up and down until the sound is at its loudest, halfway between where it fades out.'); $('trim').hidden = false; $('stop').textContent = "That's it";
-      me.trim = d => { n = Math.min(to, Math.max(from, n + 2 * d)); put(n); };
+      me.trim = d => { o = Math.min(half, Math.max(first, o + 700 * d)); put(settle(o)); };
     };
     while (!gone()) {
-      if (!held) { put(n); guide('Listen', $('guideText').textContent, (n - from) / (to - from)); n += 2; if (n > to) { n = from; if (computer) setPattern(pattern + 1); } }
-      if (await wait(Math.max(130, 310000 / rows))) return;
+      if (!held) { put(settle(o)); guide('Listen', $('guideText').textContent, o / half); o += 800; if (o > half) { o = first; if (computer) setPattern(pattern + 1); } }
+      if (await wait(130)) return;
     }
     return;
   }
 
-  /** Tries one count and says how well the microphone hears it. */
-  const test = async (n, ms = 330) => { put(n); if (await wait(ms)) return null; return Tx.heard(me.mic.latest((ms - 150) / 1000), me.mic.fs); };
+  /** Tries one spot and says how well the microphone hears it. */
+  const test = async (o, ms = 330) => { put(o); if (await wait(ms)) return null; return Tx.heard(me.mic.latest((ms - 150) / 1000), me.mic.fs); };
+  for (let o = first; o < last; o += 3500) spots.push(o);
+  spots.push(last, half);
   const order = [pattern, ...Array.from({ length: PATTERNS }, (_, i) => i).filter(i => i !== pattern)];
   let hit = null;
   for (const [turn, k] of order.entries()) {
     setPattern(k); const run = [];
-    for (let n = from; n <= to; n += step) {
-      guide('Listening', turn ? `Trying stripe pattern ${turn + 1} of ${PATTERNS}` : `Leave the radio on ${park.khz} AM`, (n - from) / (to - from));
-      const db = await test(n); if (db === null) return; run.push([n, db]);
+    for (const [i, o] of spots.entries()) {
+      guide('Listening', turn ? `Trying stripe pattern ${turn + 1} of ${PATTERNS}` : 'Leave the radio alone', i / spots.length);
+      const db = await test(o); if (db === null) return; run.push([o, db]);
     }
-    const sorted = run.map(x => x[1]).sort((a, b) => a - b), usual = sorted[sorted.length >> 1], top = sorted.at(-1);
-    if (top > 12 && top > usual + 8) {
-      // If more than one count fits, the likeliest has a few percent of blank lines.
-      const near = run.filter(x => x[1] > top - 6).sort((a, b) => Math.abs(a[0] / rows - 1.03) - Math.abs(b[0] / rows - 1.03))[0][0], peak = run.filter(x => Math.abs(x[0] - near) <= 2 * step);
-      // A passing noise won't be there twice.
-      const n = peak.reduce((a, b) => b[1] > a[1] ? b : a)[0], again = await test(n, 500); if (again === null) return;
-      if (again > 10) { hit = n; break; }
-    }
+    const sorted = run.map(x => x[1]).sort((a, b) => a - b), usual = sorted[sorted.length >> 1], top = run.reduce((a, b) => b[1] > a[1] ? b : a);
+    // A passing noise won't be there twice.
+    if (top[1] > 12 && top[1] > usual + 6) { const again = await test(top[0], 500); if (again === null) return; if (again > 10) { hit = top[0]; break; } }
   }
-  if (hit === null) return quit(`Nothing reached the radio on ${park.khz}. Check it's on AM and turned up, hold it against a different part of the screen, or try another spot on the dial.`);
-  guide('Found it', 'Choosing the strongest stripes', 0);
+  if (hit === null) return quit("Nothing reached the radio. Check it's on AM and turned up, hold it against a different part of the screen, or move its dial a little.");
   const score = Array(PATTERNS).fill(0);
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < PATTERNS; k++) { setPattern(k); const db = await test(hit, 400); if (db === null) return; score[k] += db; guide('Found it', 'Choosing the strongest stripes', (pass * PATTERNS + k + 1) / PATTERNS / 4); }
   setPattern(score.indexOf(Math.max(...score)));
-  const fine = new Map(), side = 2 * Math.ceil(step * 1.25), tries = 2 * (side + 1); let did = 0;
-  for (let pass = 0; pass < 2; pass++) for (let d = -side; d <= side; d += 2) { const n = hit + (pass ? -d : d), db = await test(n, 330); if (db === null) return; fine.set(n, (fine.get(n) || 0) + db / 2); guide('Found it', 'Finding the exact spot', 0.5 + ++did / tries / 2); }
+  if (hit === half) return done(half);
+  const fine = new Map(), near = []; for (let o = hit - 4900; o <= hit + 4900; o += 700) if (o >= first && o <= last) near.push(o);
+  for (let pass = 0; pass < 2; pass++) for (const [i, o] of (pass ? [...near].reverse() : near).entries()) { const db = await test(o); if (db === null) return; fine.set(o, (fine.get(o) || 0) + db / 2); guide('Found it', 'Finding the exact spot', 0.5 + (pass * near.length + i + 1) / near.length / 4); }
   done(Tx.middle([...fine]));
 }
 holdable('more', () => live?.trim?.(1)); holdable('less', () => live?.trim?.(-1));
