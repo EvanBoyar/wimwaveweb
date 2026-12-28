@@ -47,6 +47,24 @@
     return out.sort((a, b) => a.odds - b.odds).map(x => x.lines);
   }
 
+  /**
+   * The number of rows on the panel. Browsers round the screen's height, so of the counts that would round the same way
+   * this takes the roundest, which is how panels are made.
+   */
+  function trueRows(height, ratio) {
+    const exact = height * ratio;
+    if (Math.abs(ratio - Math.round(ratio)) < 1e-6) return Math.round(exact);
+    let best = Math.round(exact), score = -1;
+    for (let n = Math.ceil(exact - ratio / 2); n < exact + ratio; n++) {
+      const s = n % 8 === 0 ? 3 : n % 4 === 0 ? 2 : n % 2 === 0 ? 1 : 0;
+      if (s > score) { score = s; best = n; }
+    }
+    return best;
+  }
+
+  /** Screens draw a whole, even number of lines. If the [known] count for this phone is about right, it is right. */
+  const tidy = (n, known) => known && Math.abs(n / known - 1) < 0.007 ? known : 2 * Math.round(n / 2);
+
   /* ---- sound ---- */
 
   class Biquad {
@@ -110,7 +128,10 @@
     draw(out) {
       const { rows, plan, fm } = this, rate = this.rate, step = FS / rate, turn = TURN * plan.offset / rate, swing = TURN * FM_SWING * plan.side / rate;
       const gap = this.lines - rows, edge = Math.min(gap / 2, rows * 0.05);
-      let p = this.phase;
+      // Halfway between multiples, the wave and its mirror image only add up while every picture starts on the same
+      // stripe. Letting the phase drift there would fade the sound in and out many times a second.
+      const locked = !fm && Math.abs(plan.offset / rate - 0.5) < 1e-6;
+      let p = locked ? 0 : this.phase;
       for (let y = 0; y < rows; y++) {
         const s = this.sound(step);
         let a = 1;
@@ -153,6 +174,6 @@
     }
   }
 
-  const api = { FS, nearest, strength, beaconRanges, countsFor, tone, beeps, Sender, RefreshClock };
+  const api = { FS, trueRows, tidy, nearest, strength, beaconRanges, countsFor, tone, beeps, Sender, RefreshClock };
   if (typeof module !== 'undefined') module.exports = api; else root.Tx = api;
 })(this);

@@ -194,13 +194,17 @@ const apple = /iPhone|iPod/.test(navigator.userAgent), canFill = !!document.docu
 
 /* ---- the screen ---- */
 // The panel's own line count, which may be more than the page gets to draw on.
-const panelRows = () => Math.round(Math.max(screen.height, matchMedia('(pointer:coarse)').matches ? screen.width : 0) * devicePixelRatio);
+const panelRows = () => Tx.trueRows(Math.max(screen.height, matchMedia('(pointer:coarse)').matches ? screen.width : 0), devicePixelRatio);
+// Screens measured with the Android app: lines per refresh, and the real refresh rate behind the usual one.
+const MEASURED = { 'Pixel 11': { lines: 2472, usual: 120, hz: 119.85 } };
+let known = null;
+navigator.userAgentData?.getHighEntropyValues?.(['model']).then(d => { known = MEASURED[d.model] || null; show(); }).catch(() => {});
 const USUAL = [60, 72, 75, 90, 96, 100, 120, 144, 165, 240];
 const usual = hz => { const n = USUAL.reduce((a, b) => Math.abs(b - hz) < Math.abs(a - hz) ? b : a); return Math.abs(n / hz - 1) < 0.03 ? n : hz; };
 let screenHz = 60;
 let lines = store.get('lines', null), refresh = store.get('refresh', null);
-const lineCount = () => lines || panelRows() * 1.02;
-const hzNow = () => refresh || screenHz;
+const lineCount = () => Tx.tidy(lines || known?.lines || panelRows() * 1.02, known?.lines);
+const hzNow = () => refresh || (known?.usual === screenHz ? known.hz : screenHz);
 const rate = () => lineCount() * hzNow();
 
 function watchSpeed() {
@@ -236,7 +240,7 @@ function show() {
   }
   if (page === 'settings') {
     $('screenText').textContent = `${panelRows().toLocaleString()} lines tall, refreshing about ${Math.round(hzNow())} times a second`;
-    $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : 'This is a guess until you find your signal.'}`;
+    $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : known ? 'Already measured for this phone.' : 'This is a guess until you find your signal.'}`;
     $('resetRate').hidden = !lines;
   }
   if (page !== 'main') return;
@@ -249,7 +253,7 @@ function show() {
   for (const x of document.querySelectorAll('[data-step]')) x.setAttribute('aria-pressed', +x.dataset.step === step);
   for (const x of document.querySelectorAll('[data-src]')) x.setAttribute('aria-checked', x.dataset.src === src);
   const at = text(near ? khz : p.hz / 1000);
-  $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines ? `Set your radio to ${at} ${mode} and lay it on the screen` : `Set your radio near ${at} ${mode}. Use the beacon first for an exact match`);
+  $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines || known ? `Set your radio to ${at} ${mode} and lay it on the screen` : `Set your radio near ${at} ${mode}. Use the beacon first for an exact match`);
   $('send').disabled = src === 'file' && !sound;
   drawScale();
 }
@@ -442,7 +446,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && live) stop
 const find = { range: [720, 790] }, found = { hz: 60 };
 const note = (id, t, bad) => { $(id).textContent = t; $(id).classList.toggle('error', !!bad); };
 function save(n, at) {
-  lines = n; refresh = found.hz; store.set('lines', lines); store.set('refresh', refresh);
+  lines = Tx.tidy(n, known?.lines); refresh = found.hz; store.set('lines', lines); store.set('refresh', refresh);
   mode = 'AM'; store.set('mode', mode); khz = at; store.set('khz', khz); go('main'); say(`Found it. The dial now matches your screen, starting at ${text(at)} where the beeps were.`);
 }
 $('heardForm').onsubmit = e => {
