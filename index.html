@@ -85,8 +85,65 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .keys button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
 .set{padding:16px 0;border-bottom:1px solid var(--line)}
 .set b{font-weight:500}
-.error{color:var(--red)}
-@media (prefers-color-scheme:dark){.error{color:#ff9a88}}
+
+strong{font-weight:600}
+.alarm{display:grid;place-items:center;background:var(--red);color:#fff}
+.alarm svg{width:auto;height:62%;max-height:200px}
+.col{display:flex;flex-direction:column;gap:14px;flex:1}
+.park{border-radius:14px;padding:16px 21px 18px}
+.park .big{font:500 66px/1.02 Dial}
+.park .big small{font-size:26px;margin-left:10px;opacity:.75}
+.park .keys{margin-top:12px}
+.park .keys button{border-color:rgba(226,245,255,.35)}
+.park .keys button[aria-pressed=true]{background:var(--letter);border-color:var(--letter);color:#0b3c60}
+#patternKeys{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px;max-width:440px}
+#patternKeys button{padding:0}
+.pic:not(.alarm){padding:14px}
+.flow.sets{gap:0}
+.wide{display:none}
+.track{width:100%;height:6px;border-radius:3px;background:rgba(226,245,255,.2);margin-top:14px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--letter)}
+
+/* On a wide window it becomes a table radio: one faceplate, with the dial across the whole of it. */
+@media (min-width:860px){
+  body{display:grid;align-items:center;min-height:100dvh;padding:32px;background:color-mix(in srgb,var(--face) 86%,#5c6f7a)}
+  .page,#main{width:min(1080px,100%);max-width:none;min-height:0;background:var(--face);border-radius:22px;overflow:hidden;padding-bottom:0;box-shadow:0 1px 0 color-mix(in srgb,var(--raised) 80%,transparent) inset,0 24px 60px -28px rgba(0,20,35,.55)}
+  .bar{height:68px;margin:0;padding:0 20px 0 36px}
+  .bar h1{font-size:22px}
+  .dialtop{padding:20px 36px 0 28px}
+  .number{justify-content:center;gap:36px;padding:0}
+  .number input{font-size:112px}
+  .number span{font-size:30px}
+  .number .icon{width:64px;height:64px;border-radius:50%}
+  .number .icon svg{width:32px;height:32px}
+  #scale{height:168px}
+  .steps{padding:10px 28px 20px 36px;justify-content:flex-end}
+  .icon:hover,.link:hover{background:color-mix(in srgb,currentColor 10%,transparent);border-radius:10px}
+  .strong:hover{filter:brightness(1.08)}
+  #main .note{margin:20px 36px 0}
+  .list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:26px 36px 0}
+  .pick,.pick:last-child{min-height:84px;padding:0 18px;border:1.5px solid var(--line);border-radius:14px;min-width:0}
+  .pick:hover{background:var(--raised)}
+  .pick[aria-checked=true]{border-color:var(--blue);background:var(--raised)}
+  #main .foot{position:static;display:grid;grid-template-columns:1fr auto;column-gap:32px;align-items:center;padding:24px 36px 32px}
+  #main .foot p{text-align:left;margin:0;font-size:16px}
+  #main .go{grid-column:2;grid-row:1/3}
+  #main .go .strong{width:240px}
+  .wide{display:block}
+  .foot .small.wide{opacity:.85}
+  .flow{padding:8px 36px 36px}
+  .flow.two{display:grid;grid-template-columns:5fr 6fr;gap:44px;align-items:stretch}
+  .flow h2{font-size:38px}
+  .pic{height:auto;min-height:400px}
+  .park{display:flex;flex-direction:column;justify-content:center;padding:32px 36px}
+  .park .big{font-size:128px}
+  .park .big small{font-size:36px}
+  .flow .foot{grid-template-columns:auto auto;justify-content:start;gap:12px;align-items:center}
+  .flow .foot .strong{width:auto;padding:0 28px}
+  .flow.sets{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;align-content:start}
+  .flow.sets .set:nth-last-child(2){border-bottom:0}
+  .alarm svg{height:auto;width:52%}
+}
 
 #air{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;background:#000;z-index:9;touch-action:none}
 #air canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
@@ -104,42 +161,49 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </head>
 <body>
 
+<main id="warn" class="page" hidden>
+  <div class="bar"><h1>Wimwave</h1></div>
+  <div class="flow two">
+    <div class="pic alarm" aria-hidden="true"><svg viewBox="0 0 120 108"><path d="M60 10L112 98H8Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M60 42v26" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="83" r="5" fill="currentColor"/></svg></div>
+    <div class="col">
+      <h2>Photosensitive epilepsy warning</h2>
+      <p><strong>Transmitting fills the whole screen with flickering stripes.</strong> Patterns like these can trigger seizures in some people, including people who have never had one.</p>
+      <p>If you or anyone nearby has epilepsy, or has ever had a seizure, don't use this without asking a doctor first.</p>
+      <p>Stop and look away at once if anyone feels dizzy, sees strangely, twitches or gets confused. Nobody has to watch the stripes. A phone works just as well lying face down on the radio.</p>
+      <div class="foot"><button class="strong" id="understood">I understand</button></div>
+    </div>
+  </div>
+</main>
+
 <main id="hello" class="page" hidden>
   <div class="bar"><h1>Wimwave</h1></div>
-  <div class="flow">
-    <div class="pic glass" aria-hidden="true"><svg viewBox="0 0 320 172" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#bfe9ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="52" y="26" width="66" height="122" rx="10"/><path d="M62 44h46M62 52h46M62 60h46M62 68h46M62 76h46M62 84h46M62 92h46M62 100h46M62 108h46M62 116h46M62 124h46M62 132h46" stroke-width="3"/><path d="M134 70c7 10 7 24 0 34M146 60c12 16 12 38 0 54" stroke="#ff5a42"/><rect x="176" y="56" width="100" height="72" rx="8"/><circle cx="202" cy="92" r="15"/><path d="M232 78h30M232 92h30M232 106h18M258 56l12-34"/></g></svg></div>
+  <div class="flow two">
+    <div class="pic glass" aria-hidden="true"><svg viewBox="40 16 248 142"><g fill="none" stroke="#bfe9ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="52" y="26" width="66" height="122" rx="10"/><path d="M62 44h46M62 52h46M62 60h46M62 68h46M62 76h46M62 84h46M62 92h46M62 100h46M62 108h46M62 116h46M62 124h46M62 132h46" stroke-width="3"/><path d="M134 70c7 10 7 24 0 34M146 60c12 16 12 38 0 54" stroke="#ff5a42"/><rect x="176" y="56" width="100" height="72" rx="8"/><circle cx="202" cy="92" r="15"/><path d="M232 78h30M232 92h30M232 106h18M258 56l12-34"/></g></svg></div>
+    <div class="col">
     <h2>Send sound to a radio with your screen</h2>
     <p>Your screen gives off a faint radio signal whenever it draws stripes. This page picks the stripes so that an AM radio a few centimetres away can hear them.</p>
     <p>You need a radio that receives AM. Nothing is installed, and your sound never leaves this device.</p>
     <div id="appleNote" class="note small" style="margin:0" hidden>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen, and start it from there. Safari can't give a page the whole screen, so expect more buzz.</div>
-    <div class="foot"><button class="strong" data-go="find">Find my signal</button><button class="link" data-go="main">Skip for now</button></div>
+    <div class="foot"><button class="strong" data-go="find">Match my radio</button><button class="link" data-go="main">Skip for now</button></div>
+    </div>
   </div>
 </main>
 
 <main id="find" class="page" hidden>
-  <div class="bar"><h1>Find your signal</h1><button class="icon" data-go="main" aria-label="Close"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="flow">
-    <p>Every screen draws at its own speed, and that decides where on the dial it can be heard. One pass with a radio settles it.</p>
-    <ol>
-      <li>Turn your screen brightness all the way up, and turn off battery saver.</li>
-      <li>Set the radio to AM and lay it against the screen.</li>
-      <li>Tap Start. The page beeps: one long, two short.</li>
-      <li id="where"></li>
-      <li id="tryAll" hidden>If you hear beeps but they're faint or harsh, step through the eight stripe patterns and stop on the loudest. If you hear nothing in that range, change the pattern and tune through it again.</li>
-    </ol>
-    <div class="foot"><button class="strong" id="beaconGo">Start</button></div>
+  <div class="bar"><h1>Match my radio</h1><button class="icon" data-go="main" aria-label="Close"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="flow two">
+    <div class="glass park"><p>Set your radio to</p><p class="big"><span id="parkAt"></span><small>AM</small></p><p class="small">and leave it there. If a station is on that spot, use another:</p><div class="keys" id="parks"></div></div>
+    <div class="col">
+      <p>Every screen draws at its own speed. The page tries each speed in turn until its signal lands on your radio, so you don't have to tune.</p>
+      <ol>
+        <li>Turn the screen brightness all the way up, and turn off battery saver.</li>
+        <li id="holdIt"></li>
+        <li>Turn the radio up so this device's microphone can hear it.</li>
+      </ol>
+      <p id="findNote" class="note small" style="margin:0" role="status" hidden></p>
+      <div class="foot"><button class="strong" id="auto">Start, and listen for me</button><button class="link" id="ear">I'll listen myself</button></div>
+    </div>
   </div>
-</main>
-
-<main id="heard" class="page" hidden>
-  <div class="bar"><h1>Find your signal</h1><button class="icon" data-go="find" aria-label="Back"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <form class="flow" id="heardForm" novalidate>
-    <h2>Where on the radio were the beeps clearest?</h2>
-    <label class="field"><input id="heardAt" inputmode="decimal" autocomplete="off" aria-label="Frequency in kilohertz"><span>kHz</span></label>
-    <p id="heardNote" class="small quiet">Read it off the radio's own display.</p>
-    <div id="which" hidden><p style="margin-bottom:8px">Two speeds would fit. Did you also hear it here?</p><div class="keys" id="whichKeys"></div></div>
-    <div class="foot"><button class="strong">Save</button><button type="button" class="link" data-go="find">I didn't hear it</button></div>
-  </form>
 </main>
 
 <main id="main" class="page" hidden>
@@ -165,16 +229,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <button class="pick" role="radio" data-src="file"><svg class="i"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 18V6l12-2v12"/></svg><div><b id="fileName">Audio file</b><span class="small" id="fileText">Music or a recording</span></div><svg class="i tick"><path d="M5 13l4 4L19 7"/></svg></button>
   </div>
   <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" hidden>
-  <div class="foot"><p class="small quiet" id="tip"></p><div class="go"><button class="link" data-go="find">Beacon</button><button class="strong" id="send">Transmit</button></div></div>
+  <div class="foot"><p class="small quiet" id="tip"></p><p class="small quiet wide" id="hint">The up and down arrow keys tune, here and while transmitting.</p><div class="go"><button class="link" data-go="find" style="white-space:nowrap">Match radio</button><button class="strong" id="send">Transmit</button></div></div>
 </main>
 
 <main id="settings" class="page" hidden>
   <div class="bar"><h1>Settings</h1><button class="icon" data-go="main" aria-label="Close"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="flow" style="gap:0">
+  <div class="flow sets">
     <div class="set"><b>Your screen</b><p class="small quiet" id="screenText"></p></div>
     <div class="set"><b>Line rate</b><p class="small quiet" id="rateText"></p><p class="small quiet" style="margin-top:6px">How fast your screen draws. It decides how closely the dial matches a real radio.</p>
-      <div style="margin-left:-12px"><button class="link" data-go="find">Find it with a radio</button><button class="link" id="resetRate">Reset</button></div></div>
-    <div class="set"><b>Stripe pattern</b><p class="small quiet">Phones with OLED screens need pattern 1. LCD screens, as in most computers, cancel plain stripes, so one of the others is louder. The beacon is the easiest way to compare them.</p><div class="keys" style="margin-top:10px" id="patternKeys"></div></div>
+      <div style="margin-left:-12px"><button class="link" data-go="find">Match my radio</button><button class="link" id="resetRate">Reset</button></div></div>
+    <div class="set"><b>Stripe pattern</b><p class="small quiet">Phones with OLED screens need pattern 1. LCD screens, as in most computers, cancel plain stripes, so one of the others is louder. Match my radio picks the best one for you.</p><div class="keys" id="patternKeys"></div></div>
+    <div class="set"><b>Flickering stripes</b><p class="small quiet">Transmitting can trigger seizures in people with photosensitive epilepsy.</p><button class="link" style="margin-left:-12px" data-go="warn">Read the warning again</button></div>
     <div class="set"><b>If you hear nothing</b><p class="small quiet">Use full brightness and turn off battery saver. If you can choose a screen resolution, pick the screen's own or the highest, because a scaled picture blurs the stripes. Hold a phone upright. Move the radio around the screen, because the best spot varies, and on a computer set the browser's zoom to 100%.</p></div>
     <div class="set" style="border:0"><b>The Android app does more</b><p class="small quiet">It keeps better time, and adds SSB, Morse, teletype, pictures and WSPR.</p><p style="margin-top:4px"><a class="link" style="padding:0" href="https://github.com/EvanBoyar/wimwave">Get it, or read how this works</a></p></div>
   </div>
@@ -183,8 +248,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <div id="air" hidden>
   <canvas></canvas>
   <div id="rail" class="glass">
-    <div id="guide" hidden><p style="font-weight:500">Tune slowly</p><p class="small" id="guideText" style="margin-top:8px"></p></div>
-    <div id="patterns"><p style="font-weight:500" id="patternNow"></p><div class="pair"><button class="icon" id="prev" aria-label="Previous pattern"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="next" aria-label="Next pattern"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div><p class="small">Try them all, and stop on the loudest.</p></div>
+    <div id="guide" hidden><p style="font-weight:500" id="guideHead"></p><p class="small" id="guideText" style="margin-top:8px"></p><div class="track" id="track"><i></i></div>
+      <div id="trim"><button class="icon" id="more" aria-label="Up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><button class="icon" id="less" aria-label="Down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
+    <div id="patterns"><p style="font-weight:500" id="patternNow"></p><div class="pair"><button class="icon" id="prev" aria-label="Previous pattern"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="next" aria-label="Next pattern"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
     <div id="showing"><button class="icon" id="airUp" aria-label="Tune up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><p class="mhz" id="airKhz"></p><p id="airMode" style="opacity:.8"></p><button class="icon" id="airDown" aria-label="Tune down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div>
     <p class="small" id="keys" style="opacity:.8"></p>
     <p class="small" id="airNote"></p>
@@ -210,7 +276,7 @@ let known = null;
 navigator.userAgentData?.getHighEntropyValues?.(['model']).then(d => { known = MEASURED[d.model] || null; show(); }).catch(() => {});
 const USUAL = [60, 72, 75, 90, 96, 100, 120, 144, 165, 240];
 const usual = hz => { const n = USUAL.reduce((a, b) => Math.abs(b - hz) < Math.abs(a - hz) ? b : a); return Math.abs(n / hz - 1) < 0.03 ? n : hz; };
-let screenHz = 60;
+let screenHz = 60, park = null;
 let lines = store.get('lines', null), refresh = store.get('refresh', null);
 const lineCount = () => Tx.tidy(lines || known?.lines || panelRows() * 1.02, known?.lines);
 const hzNow = () => refresh || (known?.usual === screenHz ? known.hz : screenHz);
@@ -242,34 +308,35 @@ function tune(k) { khz = Math.min(30000, Math.max(100, Math.round(k * 10) / 10))
 function go(p) {
   page = p;
   for (const m of document.querySelectorAll('main')) m.hidden = m.id !== p;
-  scrollTo(0, 0); say(''); show();
+  scrollTo(0, 0); say(''); sayFind(''); show();
 }
+function sayFind(t) { $('findNote').textContent = t; $('findNote').hidden = !t; }
 function say(t) { $('note').textContent = t; $('note').hidden = !t; }
 
 function show() {
   if (page === 'find') {
-    const r = Tx.beaconRanges(panelRows(), hzNow(), 530e3, 1710e3).map(z => z.map(q => Math.round(q / 1e4) * 10));
-    const s = r.length ? r[Math.min(r.length - 1, r.findIndex(z => z[0] > 700) < 0 ? 0 : r.findIndex(z => z[0] > 700))] : [530, 1700];
-    find.range = s;
-    $('where').textContent = `Tune slowly from ${s[0]} up to ${s[1]} kHz and stop where the beeps are clearest.`;
+    const list = Tx.parks(panelRows(), hzNow()); if (!list.some(p => p.khz === park?.khz)) park = list[0];
+    $('parkAt').textContent = park.khz;
+    $('parks').replaceChildren(...list.map(p => { const b = document.createElement('button'); b.textContent = p.khz; b.setAttribute('aria-pressed', p.khz === park.khz); b.onclick = () => { park = p; show(); }; return b; }));
+    $('holdIt').textContent = `${computer ? 'Hold' : 'Lay'} the radio against the screen. Its AM antenna is inside, so the best side varies.`;
   }
   if (page === 'settings') {
     $('screenText').textContent = `${panelRows().toLocaleString()} lines tall, refreshing about ${Math.round(hzNow())} times a second`;
-    $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : known ? 'Already measured for this phone.' : 'This is a guess until you find your signal.'}`;
+    $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : known ? 'Already measured for this phone.' : 'This is a guess until you match your radio.'}`;
     $('resetRate').hidden = !lines;
   }
   for (const x of document.querySelectorAll('[data-pattern]')) x.setAttribute('aria-pressed', +x.dataset.pattern === pattern);
   if (page !== 'main' || live) return;
   const p = plan(), db = Tx.strength(p.hz, rate()), near = Math.abs(p.hz / 1000 - khz) < 0.3;
   if (document.activeElement !== $('khz')) $('khz').value = text(khz);
-  $('khz').style.fontSize = text(khz).length > 5 ? '56px' : ''; $('khz').style.width = Math.max(3, text(khz).replace('.', '').length + 0.3) + 'ch';
+  $('khz').style.fontSize = text(khz).length > 5 ? (innerWidth < 860 ? '56px' : '92px') : ''; $('khz').style.width = Math.max(3, text(khz).replace('.', '').length + 0.3) + 'ch';
   $('mode').value = mode;
   const b = BANDS.find(x => khz >= x[1] && khz <= x[2]); $('band').value = b ? b[0] : '';
   $('signal').textContent = db > -4 ? 'Strong signal' : db > -10 ? 'Fair signal' : 'Weak signal';
   for (const x of document.querySelectorAll('[data-step]')) x.setAttribute('aria-pressed', +x.dataset.step === step);
   for (const x of document.querySelectorAll('[data-src]')) x.setAttribute('aria-checked', x.dataset.src === src);
   const at = text(near ? khz : p.hz / 1000);
-  $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines || known ? `Set your radio to ${at} ${mode} and ${computer ? 'hold it against' : 'lay it on'} the screen` : `Set your radio near ${at} ${mode}. Use the beacon first for an exact match`);
+  $('tip').textContent = (near ? '' : `The closest your screen can send is ${at}. `) + (lines || known ? `Set your radio to ${at} ${mode} and ${computer ? 'hold it against' : 'lay it on'} the screen` : `Set your radio near ${at} ${mode}. Match your radio first for an exact dial`);
   $('send').disabled = src === 'file' && !sound;
   drawScale();
 }
@@ -278,11 +345,11 @@ function show() {
 function drawScale() {
   const c = $('scale'), w = c.clientWidth, h = c.clientHeight, q = devicePixelRatio; if (!w) return;
   c.width = w * q; c.height = h * q;
-  const g = c.getContext('2d'), base = 78, span = step === 10 ? 1.9 : 9, x = k => w / 2 + (k - khz) * span; g.scale(q, q);
+  const g = c.getContext('2d'), base = h - 34, span = step === 10 ? 1.9 : 9, x = k => w / 2 + (k - khz) * span; g.scale(q, q);
   const light = a => `rgba(226,245,255,${a})`;
   // The humps are how strong the screen's signal is at each spot.
   g.beginPath(); g.moveTo(0, base);
-  for (let i = 0; i <= w; i += 2) { const f = Math.max(1, khz + (i - w / 2) / span) * 1000; g.lineTo(i, base - 66 * Math.max(0, 1 + Tx.strength(f, rate()) / 14)); }
+  for (let i = 0; i <= w; i += 2) { const f = Math.max(1, khz + (i - w / 2) / span) * 1000; g.lineTo(i, base - (base - 12) * Math.min(1, Math.max(0, 0.86 + Tx.strength(f, rate()) / 16))); }
   g.lineTo(w, base); const fill = g.createLinearGradient(0, 10, 0, base); fill.addColorStop(0, light(.4)); fill.addColorStop(1, light(.1)); g.fillStyle = fill; g.fill();
   g.fillStyle = light(.6); g.fillRect(0, base, w, 2);
   const small = step === 10 ? 10 : 1, big = small * 10; g.font = '500 19px Dial, sans-serif'; g.textAlign = 'center';
@@ -301,12 +368,13 @@ function drawScale() {
 }
 const nudge = d => tune(khz % step ? (d > 0 ? Math.ceil(khz / step) : Math.floor(khz / step)) * step : khz + d * step);
 /** One step for a tap, and more for as long as it is held. */
-for (const [id, d] of [['up', 1], ['down', -1], ['airUp', 1], ['airDown', -1]]) {
+function holdable(id, act) {
   let t, held = false; const off = () => { clearTimeout(t); clearInterval(t); };
-  $(id).onclick = () => { if (!held) nudge(d); held = false; };
-  $(id).onpointerdown = () => { off(); held = false; t = setTimeout(() => { held = true; t = setInterval(() => nudge(d), 90); }, 450); };
+  $(id).onclick = () => { if (!held) act(); held = false; };
+  $(id).onpointerdown = () => { off(); held = false; t = setTimeout(() => { held = true; t = setInterval(act, 90); }, 450); };
   $(id).onpointerup = $(id).onpointerleave = $(id).onpointercancel = off;
 }
+for (const [id, d] of [['up', 1], ['down', -1], ['airUp', 1], ['airDown', -1]]) holdable(id, () => nudge(d));
 const typed = v => { const n = parseFloat(String(v).replace(',', '.')); return n > 0 ? (n < 30 ? n * 1000 : n) : NaN; };
 $('khz').onfocus = e => e.target.select();
 $('khz').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
@@ -337,8 +405,8 @@ $('file').onchange = async e => {
   show();
 };
 /** Opens the mic and gives its samples at 48 kHz, staying a twentieth of a second or so behind. */
-async function openMic() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+async function openMic(level = true) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: level } });
   const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
   const url = URL.createObjectURL(new Blob(["registerProcessor('tap',class extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}})"], { type: 'text/javascript' }));
   await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
@@ -353,6 +421,9 @@ async function openMic() {
       if (r + 1 >= w) { on = false; return 0; }
       const i = Math.floor(r), f = r - i; r += ratio; return ring[i & N - 1] * (1 - f) + ring[i + 1 & N - 1] * f;
     },
+    fs: ctx.sampleRate,
+    /** The last [seconds] of sound. */
+    latest(seconds) { const n = Math.min(w, Math.round(seconds * ctx.sampleRate)); return Float32Array.from({ length: n }, (_, i) => ring[w - n + i & N - 1]); },
     close() { stream.getTracks().forEach(t => t.stop()); ctx.close(); }
   };
 }
@@ -390,19 +461,26 @@ const sizer = new ResizeObserver(e => {
   if (live) live.rows = h;
 });
 
-async function start(beacon) {
+/** [kind] is send, auto when the page listens for its own signal, or ear when the person does. */
+async function start(kind) {
+  const find = kind !== 'send';
   if (live) return;
   say('');
-  const me = live = { beacon, rows: 0, ended: false };
+  const me = live = { find, kind, rows: 0, ended: false };
   air.hidden = false; rail(true);
-  $('guide').hidden = !beacon; $('showing').hidden = beacon; $('patterns').hidden = !beacon || !(computer || pattern); $('keys').hidden = !computer; $('keys').textContent = beacon ? 'Left and right arrow keys change the pattern.' : 'Up and down arrow keys tune.'; setPattern(pattern); $('hide').textContent = beacon ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
-  $('stop').textContent = beacon ? 'I hear it' : 'Stop';
-  if (beacon) $('guideText').textContent = `${find.range[0]} to ${find.range[1]} kHz on AM. Stop at one long beep and two short.`;
+  $('guide').hidden = !find; $('showing').hidden = find; $('trim').hidden = true; $('patterns').hidden = kind !== 'ear' || !computer; $('hide').textContent = find ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
+  $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? 'Left and right arrow keys change the pattern.' : 'Up and down arrow keys tune.'; setPattern(pattern);
+  $('stop').textContent = find ? 'I hear it' : 'Stop'; $('stop').hidden = kind === 'auto';
+  if (find) guide('Getting ready', `Radio on ${park.khz} AM`, 0);
   if (canFill) { try { await air.requestFullscreen({ navigationUI: 'hide' }); me.full = true; screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} }
   if (live !== me) return;
   let next, mic;
-  if (beacon) next = Tx.beeps();
-  else if (src === 'mic') {
+  if (kind === 'ear') next = Tx.warble();
+  else if (kind === 'auto') {
+    try { mic = await openMic(false); } catch { if (live === me) quit("The microphone isn't available. Allow it for this page, or listen yourself."); return; }
+    if (live !== me) return mic.close();
+    me.mic = mic; next = Tx.searchTone();
+  } else if (src === 'mic') {
     try { mic = await openMic(); } catch { if (live === me) stop("The microphone isn't available. Allow it for this page and try again."); return; }
     if (live !== me) return mic.close();
     me.mic = mic; next = mic.next;
@@ -411,8 +489,8 @@ async function start(beacon) {
   paint ??= painter(); if (!paint) return stop("This browser can't draw the stripes. Try the latest Chrome.");
   try { sizer.observe(glass, { box: 'device-pixel-content-box' }); } catch { sizer.observe(glass); }
   navigator.wakeLock?.request('screen').then(l => { if (live === me) me.lock = l; else l.release(); }).catch(() => {});
-  const clock = new Tx.RefreshClock(0); let sender, buf, shown = 0;
-  const aim = () => beacon ? { side: 1, n: 0, offset: sender.rate / 2, hz: sender.rate / 2 } : Tx.nearest(khz * 1000, mode, sender.rate);
+  const clock = new Tx.RefreshClock(screenHz); let sender, buf, shown = 0;
+  const aim = () => find ? Tx.aimAt(park, sender.lines, sender.refresh) : Tx.nearest(khz * 1000, mode, sender.rate);
   const label = () => { const k = sender.plan.hz / 1000; return text(Math.abs(k - khz) < 0.3 ? khz : k); };
   const frame = now => {
     if (live !== me) return;
@@ -420,17 +498,16 @@ async function start(beacon) {
     const n = clock.add(now);
     if (!me.rows || !n) return;
     if (!sender) {
-      const total = Math.max(lineCount(), me.rows);
-      sender = new Tx.Sender({ mode: beacon ? 'AM' : mode, rows: me.rows, lines: total, refresh: hzNow(), next, plain: beacon, plan: null }); sender.plan = aim();
-      if (!beacon) { $('airKhz').textContent = label(); $('airMode').textContent = mode; me.retune = () => { sender.plan = aim(); $('airKhz').textContent = label(); }; }
+      sender = me.sender = new Tx.Sender({ mode: find ? 'AM' : mode, rows: me.rows, lines: find ? 2 * Math.ceil(panelRows() * Tx.LEAST / 2) : lineCount(), refresh: hzNow(), next, plain: find, plan: null }); sender.plan = aim();
+      if (find) search(me, sender, clock);
+      else { $('airKhz').textContent = label(); $('airMode').textContent = mode; me.retune = () => { sender.plan = aim(); $('airKhz').textContent = label(); }; }
     }
-    if (sender.rows !== me.rows || !buf) { sender.rows = me.rows; sender.lines = Math.max(lineCount(), me.rows); buf = new Uint8Array(me.rows); }
+    if (sender.rows !== me.rows || !buf) { sender.rows = me.rows; buf = new Uint8Array(me.rows); }
     // Follow the real speed, which can differ from the one it was found at.
-    if (++shown % 60 === 0) {
+    if (!find && ++shown % 60 === 0) {
       const hz = clock.hz || 1000 / clock.period;
       if (shown > 300 || Math.abs(hz / sender.refresh - 1) > 0.05) {
-        me.hz = hz;
-        if (Math.abs(hz / sender.refresh - 1) > 0.0002) { sender.refresh = hz; sender.plan = aim(); if (!beacon) $('airKhz').textContent = label(); }
+        if (Math.abs(hz / sender.refresh - 1) > 0.0002) { sender.refresh = hz; sender.plan = aim(); $('airKhz').textContent = label(); }
         $('airNote').textContent = refresh && Math.abs(hz / refresh - 1) > 0.05 ? `Your screen is now refreshing ${Math.round(hz)} times a second.` : '';
       }
     }
@@ -445,57 +522,111 @@ function stop(why) {
   sizer.disconnect(); was.mic?.close(); was.lock?.release().catch(() => {}); clearTimeout(rail.timer);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   air.hidden = true;
-  if (was.beacon) { found.hz = was.hz || hzNow(); if (!why) { $('heardAt').value = ''; $('which').hidden = true; note('heardNote', "Read it off the radio's own display."); go('heard'); } }
-  else show();
+  if (was.find) return;
+  show();
   if (why) { if (page !== 'main') go('main'); say(why); }
 }
-function rail(on) { $('rail').hidden = !on; air.style.cursor = on ? '' : 'none'; clearTimeout(rail.timer); if (on && live && !live.beacon) rail.timer = setTimeout(() => rail(false), 5000); }
-air.onpointermove = e => { if (e.pointerType === 'mouse' && live && !live.beacon && (Math.abs(e.movementX) + Math.abs(e.movementY) > 1)) rail(true); };
-glass.onclick = () => { if (live && !live.beacon) rail($('rail').hidden); };
-$('hide').onclick = () => { if (live?.beacon) { stop('Stopped.'); go('find'); } else rail(false); };
-$('stop').onclick = () => stop();
-$('send').onclick = () => start(false);
-$('beaconGo').onclick = () => start(true);
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && live?.full) { if (live.beacon) { stop('Stopped.'); go('find'); } else stop(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && live) { const b = live.beacon; stop('Stopped, because the page left the screen.'); if (b) go('find'); } });
+function rail(on) { $('rail').hidden = !on; air.style.cursor = on ? '' : 'none'; clearTimeout(rail.timer); if (on && live && !live.find) rail.timer = setTimeout(() => rail(false), 5000); }
+air.onpointermove = e => { if (e.pointerType === 'mouse' && live && !live.find && (Math.abs(e.movementX) + Math.abs(e.movementY) > 1)) rail(true); };
+glass.onclick = () => { if (live && !live.find) rail($('rail').hidden); };
+$('hide').onclick = () => { if (live?.find) quit(''); else rail(false); };
+$('stop').onclick = () => { if (live?.find) live.press?.(); else stop(); };
+$('send').onclick = () => start('send');
+$('auto').onclick = () => start('auto');
+$('ear').onclick = () => start('ear');
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && live?.full) { if (live.find) quit(''); else stop(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && live) { const t = 'Stopped, because the page left the screen.'; if (live.find) quit(t); else stop(t); } });
 for (const [id, d] of [['prev', -1], ['next', 1]]) $(id).onclick = () => setPattern(pattern + d);
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const typing = /^(INPUT|SELECT)$/.test(document.activeElement?.tagName || '') && !live, turn = { ArrowUp: 1, ArrowDown: -1 }[e.key], swap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (e.key === 'Escape' && live) return stop(live.beacon ? 'Stopped.' : undefined);
+  if (e.key === 'Escape' && live) return live.find ? quit('') : stop();
   if (typing) { if (turn && document.activeElement === $('khz')) { e.preventDefault(); document.activeElement.blur(); nudge(turn); } return; }
-  if (turn && page === 'main' && !live?.beacon) { e.preventDefault(); nudge(turn); }
-  if (swap && live) { e.preventDefault(); setPattern(pattern + swap); if (!live.beacon) rail(true); }
+  if (turn && live?.trim) { e.preventDefault(); live.trim(turn); }
+  else if (turn && page === 'main' && !live) { e.preventDefault(); nudge(turn); }
+  else if (turn && live && !live.find) { e.preventDefault(); nudge(turn); }
+  if (swap && live && live.kind !== 'auto') { e.preventDefault(); setPattern(pattern + swap); if (!live.find) rail(true); }
 });
 
 /* ---- finding the line rate ---- */
-const find = { range: [720, 790] }, found = { hz: 60 };
-const note = (id, t, bad) => { $(id).textContent = t; $(id).classList.toggle('error', !!bad); };
-function save(n, at) {
-  lines = Tx.tidy(n, known?.lines); refresh = found.hz; store.set('lines', lines); store.set('refresh', refresh);
-  mode = 'AM'; store.set('mode', mode); khz = at; store.set('khz', khz); go('main'); say(`Found it. The dial now matches your screen, starting at ${text(at)} where the beeps were.`);
+const pause = ms => new Promise(r => setTimeout(r, ms));
+function guide(head, body, part) { $('guideHead').textContent = head; $('guideText').textContent = body; $('track').hidden = part === undefined; if (part !== undefined) $('track').firstElementChild.style.width = `${Math.round(part * 100)}%`; }
+function quit(t) { stop(); go('find'); sayFind(t); }
+
+/** The radio stays on one spot. This moves the signal, one line count after another, until it lands there. */
+async function search(me, sender, clock) {
+  const gone = () => live !== me, rows = panelRows(), from = 2 * Math.ceil(rows * Tx.LEAST / 2), to = 2 * Math.floor(rows * park.most / 2);
+  // A line more moves the signal further on a screen with fewer lines. This is about 3.5 kHz, inside what a radio hears.
+  const step = Math.max(2, Math.min(8, 2 * Math.round(rows * 1.75 / park.khz)));
+  const wait = async ms => { await pause(ms); return gone(); };
+  for (let i = 0; i < 50 && !clock.hz; i++) if (await wait(100)) return;
+  const speed = () => known?.hz || clock.hz || hzNow();
+  sender.refresh = speed();
+  const put = n => { sender.lines = n; sender.plan = Tx.aimAt(park, n, sender.refresh); };
+  const done = n => {
+    // The refresh rate reads truer now than at the start, and it is the two multiplied that was found.
+    const hz = speed(), rate = n * sender.refresh;
+    lines = Tx.tidy(rate / hz, known?.lines); refresh = hz; store.set('lines', lines); store.set('refresh', refresh);
+    mode = 'AM'; store.set('mode', mode); khz = park.khz; store.set('khz', khz);
+    stop(); go('main'); say(`Matched. Leave the radio on ${khz} and tap Transmit, or tune both to somewhere else.`);
+  };
+
+  if (me.kind === 'ear') {
+    let n = from, held = false;
+    const intro = () => { guide('Listen', `Leave the radio on ${park.khz} AM. Tap below the moment you hear two notes warbling.`, 0); $('stop').textContent = 'I hear it'; $('trim').hidden = true; me.trim = null; };
+    intro();
+    me.press = () => {
+      if (held) return done(n);
+      // By the time someone has reacted, the signal has moved on a little.
+      held = true; n = Math.max(from, n - 2 * Math.round(rows / 350)); put(n);
+      guide('Make it clear', 'Step up and down until the sound is at its loudest, halfway between where it fades out.'); $('trim').hidden = false; $('stop').textContent = "That's it";
+      me.trim = d => { n = Math.min(to, Math.max(from, n + 2 * d)); put(n); };
+    };
+    while (!gone()) {
+      if (!held) { put(n); guide('Listen', $('guideText').textContent, (n - from) / (to - from)); n += 2; if (n > to) { n = from; if (computer) setPattern(pattern + 1); } }
+      if (await wait(Math.max(130, 310000 / rows))) return;
+    }
+    return;
+  }
+
+  /** Tries one count and says how well the microphone hears it. */
+  const test = async (n, ms = 330) => { put(n); if (await wait(ms)) return null; return Tx.heard(me.mic.latest((ms - 150) / 1000), me.mic.fs); };
+  const order = [pattern, ...Array.from({ length: PATTERNS }, (_, i) => i).filter(i => i !== pattern)];
+  let hit = null;
+  for (const [turn, k] of order.entries()) {
+    setPattern(k); const run = [];
+    for (let n = from; n <= to; n += step) {
+      guide('Listening', turn ? `Trying stripe pattern ${turn + 1} of ${PATTERNS}` : `Leave the radio on ${park.khz} AM`, (n - from) / (to - from));
+      const db = await test(n); if (db === null) return; run.push([n, db]);
+    }
+    const sorted = run.map(x => x[1]).sort((a, b) => a - b), usual = sorted[sorted.length >> 1], top = sorted.at(-1);
+    if (top > 12 && top > usual + 8) {
+      // If more than one count fits, the likeliest has a few percent of blank lines.
+      const near = run.filter(x => x[1] > top - 6).sort((a, b) => Math.abs(a[0] / rows - 1.03) - Math.abs(b[0] / rows - 1.03))[0][0], peak = run.filter(x => Math.abs(x[0] - near) <= 2 * step);
+      // A passing noise won't be there twice.
+      const n = peak.reduce((a, b) => b[1] > a[1] ? b : a)[0], again = await test(n, 500); if (again === null) return;
+      if (again > 10) { hit = n; break; }
+    }
+  }
+  if (hit === null) return quit(`Nothing reached the radio on ${park.khz}. Check it's on AM and turned up, hold it against a different part of the screen, or try another spot on the dial.`);
+  guide('Found it', 'Choosing the strongest stripes', 0);
+  const score = Array(PATTERNS).fill(0);
+  for (let pass = 0; pass < 2; pass++) for (let k = 0; k < PATTERNS; k++) { setPattern(k); const db = await test(hit, 400); if (db === null) return; score[k] += db; guide('Found it', 'Choosing the strongest stripes', (pass * PATTERNS + k + 1) / PATTERNS / 4); }
+  setPattern(score.indexOf(Math.max(...score)));
+  const fine = new Map(), side = 2 * Math.ceil(step * 1.25), tries = 2 * (side + 1); let did = 0;
+  for (let pass = 0; pass < 2; pass++) for (let d = -side; d <= side; d += 2) { const n = hit + (pass ? -d : d), db = await test(n, 330); if (db === null) return; fine.set(n, (fine.get(n) || 0) + db / 2); guide('Found it', 'Finding the exact spot', 0.5 + ++did / tries / 2); }
+  done(Tx.middle([...fine]));
 }
-$('heardForm').onsubmit = e => {
-  e.preventDefault();
-  const at = typed($('heardAt').value); if (!(at >= 500 && at <= 1800)) return note('heardNote', 'Type the number on the radio, somewhere from 530 to 1700.', true);
-  const fits = Tx.countsFor(at * 1000, panelRows(), found.hz);
-  if (!fits.length) return note('heardNote', `Your screen's beacon shouldn't be at ${text(at)}. Check the number, or try between ${find.range[0]} and ${find.range[1]}.`, true);
-  if (fits.length === 1) return save(fits[0], at);
-  // Each count puts beacons in different places, so a second spot tells them apart.
-  $('whichKeys').replaceChildren(...fits.map(n => {
-    const half = n * found.hz / 2, k = Math.round(at * 1000 / half), b = document.createElement('button'), up = (k + 2) * half < 1700e3 ? 2 : -2;
-    b.type = 'button'; b.textContent = `Near ${Math.round((k + up) * half / 1e4) * 10} kHz`; b.onclick = () => save(n, at); return b;
-  }));
-  $('which').hidden = false;
-};
+holdable('more', () => live?.trim?.(1)); holdable('less', () => live?.trim?.(-1));
 $('resetRate').onclick = () => { lines = refresh = null; store.set('lines', null); store.set('refresh', null); show(); };
 
 $('patternKeys').append(...Array.from({ length: PATTERNS }, (_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.dataset.pattern = i; b.onclick = () => setPattern(i); return b; }));
-$('tryAll').hidden = !computer;
 $('appleNote').hidden = !apple || !!navigator.standalone;
 addEventListener('resize', show);
 document.fonts?.ready.then(show);
-watchSpeed(); go(lines || store.get('khz', null) ? 'main' : 'hello');
+const home = () => go(lines || store.get('khz', null) ? 'main' : 'hello');
+$('understood').onclick = () => { store.set('warned', true); home(); };
+watchSpeed(); if (store.get('warned', false)) home(); else go('warn');
 </script>
 </body>
 </html>

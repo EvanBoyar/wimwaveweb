@@ -7,13 +7,19 @@ Sends sound to a nearby AM radio by drawing stripes on a phone's screen. It runs
 The [Android app](https://github.com/EvanBoyar/wimwave) does more and keeps better time. Its README explains
 [how this works](https://github.com/EvanBoyar/wimwave#how-it-works).
 
+## Photosensitive epilepsy warning
+
+Transmitting fills the whole screen with flickering stripes. Patterns like these can trigger seizures in some people, including
+people who have never had one. If you or anyone nearby has epilepsy, or has ever had a seizure, don't use this without asking a
+doctor first.
+
 ## Using it
 
 1. Turn the screen brightness all the way up, and turn off battery saver.
-2. Tap **Find my signal** and lay an AM radio against the screen.
-3. Tune slowly through the range the page gives until you hear one long beep and two short.
-4. Type in the frequency on the radio. The dial now matches your screen.
-5. Pick a test tone, the microphone or an audio file, and tap **Transmit**.
+2. Tap **Match my radio**, set an AM radio to the frequency shown, and lay it against the screen.
+3. Leave the radio alone. The page moves its signal until the microphone hears it land there, which takes a minute or so. If
+   you'd rather not use the microphone, you can listen for it yourself.
+4. Pick a test tone, the microphone or an audio file, and tap **Transmit**.
 
 While it transmits, the arrow buttons tune up and down, and so do the arrow keys on a computer.
 
@@ -25,8 +31,8 @@ It sends AM, and narrow FM for radios that receive it. Sound is handled on the p
   some crackle.
 - **iPhones** don't let a page use the whole screen, which adds buzz. Adding the page to the Home Screen should help.
 - **Computers** mostly have LCD screens, which flip the voltage from column to column. That cancels plain stripes, so there are
-  eight stripe patterns to choose from. While the beacon plays, step through them with the left and right arrow keys and
-  stop on the loudest.
+  eight stripe patterns, and matching the radio picks the strongest. Chrome is the best choice, since Safari usually runs
+  pages at 60 pictures a second.
 - **Phones set below their full resolution** blur the stripes. Pick the highest resolution in the phone's display settings.
 
 ## Hosting it

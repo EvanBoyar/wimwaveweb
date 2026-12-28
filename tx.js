@@ -27,24 +27,50 @@
     return 20 * Math.log10(Math.max(1e-4, held(hz) / held((Math.round(740e3 / rate - 0.5) + 0.5) * rate)));
   }
 
-  /** Beacon spots between [from] and [to], as ranges, for a screen whose blank lines aren't known yet. */
-  function beaconRanges(rows, refresh, from, to) {
-    const out = [];
-    for (let k = 1; k < 200; k += 2) {
-      const a = k * rows * refresh / 2, b = a * 1.1;
-      if (a >= from && b <= to) out.push([a, b]);
+  /**
+   * Radio settings, in kHz, for finding a screen's line count. The radio stays put while the page tries every count from
+   * [LEAST] to about a tenth more than the panel has rows, and only the right one should land on it. A wave and its mirror
+   * image can both land there, so this looks for settings where the mirror image stays out of the way all along.
+   */
+  const LEAST = 0.985;
+  function parks(rows, refresh) {
+    const rough = most => [600, 800, 1000, 1200, 1400].map(khz => ({ khz, k: -1, most }));
+    for (const most of [1.1, 1.08, 1.06, 1.04]) {
+      const good = [];
+      for (let khz = 540; khz <= 1700; khz += 10) {
+        const slow = rows * LEAST * refresh, fast = rows * most * refresh, k = Math.floor(khz * 1000 / slow);
+        if (khz * 1000 / slow - k < 0.5 - 5200 / slow && khz * 1000 / fast - k > 5200 / fast) good.push({ khz, k, most });
+      }
+      if (good.length) { const best = spread(good); return best.length > 2 ? best : [...best, ...spread(rough(most).filter(x => best.every(o => Math.abs(o.khz - x.khz) > 60)))].slice(0, 4); }
     }
-    return out;
+    // Slow screens have no such setting in the AM band, so the likeliest of the counts that fit has to do.
+    return spread(rough(1.08));
+  }
+  function spread(list) {
+    const out = [];
+    for (const x of [...list].sort((a, b) => Math.abs(a.khz - 950) - Math.abs(b.khz - 950))) if (out.length < 4 && out.every(o => Math.abs(o.khz - x.khz) >= 20)) out.push(x);
+    return out.length > 1 ? out : list.slice(0, 4);
   }
 
-  /** Every line count that would put a beacon at [hz], most likely first. Screens leave a few percent of lines blank. */
-  function countsFor(hz, rows, refresh) {
-    const out = [];
-    for (let k = 1; k < 400; k += 2) {
-      const lines = 2 * hz / k / refresh, blank = lines / rows - 1;
-      if (blank > -0.01 && blank < 0.14) out.push({ lines: Math.max(lines, rows), odds: Math.abs(blank - 0.025) });
-    }
-    return out.sort((a, b) => a.odds - b.odds).map(x => x.lines);
+  /** The pattern that puts a wave on [park] if the screen draws [lines] lines. */
+  function aimAt(park, lines, refresh) {
+    const rate = lines * refresh;
+    return park.k < 0 ? nearest(park.khz * 1000, 'AM', rate) : { mode: 'AM', n: park.k, side: 1, offset: park.khz * 1000 - park.k * rate, hz: park.khz * 1000 };
+  }
+
+  /** How far the search tone stands out of the sound around it, in dB. */
+  const SEARCH = 990;
+  function heard(x, fs) {
+    const at = f => { let c = 0, s = 0; for (let i = 0; i < x.length; i++) { const w = 0.5 - 0.5 * Math.cos(TURN * i / x.length); c += w * x[i] * Math.cos(TURN * f * i / fs); s += w * x[i] * Math.sin(TURN * f * i / fs); } return c * c + s * s; };
+    // The hum of the screen sits on multiples of 60 Hz. These fall between them, as the tone does.
+    const around = [810, 870, 930, 1050, 1110, 1170].map(at).sort((a, b) => a - b);
+    return 10 * Math.log10((at(SEARCH) + 1e-12) / ((around[2] + around[3]) / 2 + 1e-12));
+  }
+
+  /** The middle of a peak, from [count, dB] pairs. */
+  function middle(list) {
+    const top = Math.max(...list.map(x => x[1])), near = list.filter(x => x[1] > top - 10), w = near.map(x => x[1] - (top - 10));
+    return near.reduce((a, x, i) => a + x[0] * w[i], 0) / w.reduce((a, b) => a + b, 0);
   }
 
   /**
@@ -90,15 +116,11 @@
   /** The two-note test tone. */
   function tone() { let i = 0; return () => { const t = i++ / FS; return 0.4 * (Math.sin(TURN * 700 * t) + Math.sin(TURN * 1900 * t)); }; }
 
-  /** Long, short, short: a beep nothing on the air sounds like. */
-  function beeps() {
-    let i = 0, key = 0;
-    return () => {
-      const t = i++ / FS, ms = t * 1000 % 1500, on = ms < 500 || (ms >= 650 && ms < 800) || (ms >= 950 && ms < 1100);
-      key += ((on ? 1 : 0) - key) * 0.004;
-      return key * Math.sin(TURN * 700 * t);
-    };
-  }
+  /** The plain note the page listens for. */
+  function searchTone() { let i = 0; return () => 0.9 * Math.sin(TURN * SEARCH * i++ / FS); }
+
+  /** Two quick notes in turn, which nothing on the air sounds like. */
+  function warble() { let i = 0, p = 0; return () => { p += TURN * (Math.floor(i++ / 7200) % 2 ? 1320 : 880) / FS; return 0.9 * Math.sin(p); }; }
 
   /* ---- pictures ---- */
 
@@ -163,8 +185,10 @@
       if (d <= 0) return 0;
       this.recent.push(d); if (this.recent.length > 31) this.recent.shift();
       const mid = [...this.recent].sort((a, b) => a - b)[this.recent.length >> 1];
-      // Phones change speed on their own, so follow the usual gap and start again when it moves.
-      if (!this.period || (this.recent.length > 20 && Math.abs(mid / this.period - 1) > 0.05)) { this.period = mid; this.spans = []; this.sum = this.count = 0; }
+      // Phones change speed on their own, so start again when the gap settles somewhere new. Gaps that keep changing are
+      // skipped pictures, not a new speed.
+      const settled = this.recent.length > 20 && this.recent.filter(x => Math.abs(x / mid - 1) < 0.05).length > 0.9 * this.recent.length;
+      if (!this.period || (settled && Math.abs(mid / this.period - 1) > 0.05)) { this.period = mid; this.spans = []; this.sum = this.count = 0; }
       const n = Math.max(1, Math.round(d / this.period));
       if (Math.abs(d - n * this.period) < 0.2 * this.period) {
         this.spans.push([d, n]); this.sum += d; this.count += n;
@@ -174,6 +198,6 @@
     }
   }
 
-  const api = { FS, trueRows, tidy, nearest, strength, beaconRanges, countsFor, tone, beeps, Sender, RefreshClock };
+  const api = { FS, trueRows, tidy, nearest, strength, LEAST, parks, aimAt, heard, middle, tone, searchTone, warble, Sender, RefreshClock };
   if (typeof module !== 'undefined') module.exports = api; else root.Tx = api;
 })(this);
