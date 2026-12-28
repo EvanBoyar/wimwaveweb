@@ -1,0 +1,35 @@
+# Wimwave for the web
+
+Sends sound to a nearby AM radio by drawing stripes on a phone's screen. It runs in the browser, with nothing to install.
+
+**[Open Wimwave](https://evanboyar.github.io/wimwaveweb/)**
+
+The [Android app](https://github.com/EvanBoyar/wimwave) does more and keeps better time. Its README explains
+[how this works](https://github.com/EvanBoyar/wimwave#how-it-works).
+
+## Using it
+
+1. Turn the screen brightness all the way up, and turn off battery saver.
+2. Tap **Find my signal** and lay an AM radio against the screen.
+3. Tune slowly through the range the page gives until you hear one long beep and two short.
+4. Type in the frequency on the radio. The dial now matches your screen.
+5. Pick a test tone, the microphone or an audio file, and tap **Transmit**.
+
+It sends AM, and narrow FM for radios that receive it. Sound is handled on the phone and isn't uploaded anywhere.
+
+## What to expect
+
+- **Android** should work best, ideally in Chrome. A browser can't choose exactly when each picture appears, so there may be
+  some crackle.
+- **iPhones** don't let a page use the whole screen, which adds buzz. Adding the page to the Home Screen should help.
+- **Phones set below their full resolution** blur the stripes. Pick the highest resolution in the phone's display settings.
+
+## Hosting it
+
+It is a handful of plain files with no build step. Any static host works, but it has to be served over HTTPS or browsers
+won't allow the microphone. To try it locally, run `python3 -m http.server` in this folder and open `http://localhost:8000`.
+
+- `tx.js` turns sound into stripes. It doesn't touch the page.
+- `index.html` is everything else.
+
+The Barlow typeface is under the [SIL Open Font License](fonts/OFL.txt).
