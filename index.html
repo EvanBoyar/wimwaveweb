@@ -87,8 +87,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .set b{font-weight:500}
 
 strong{font-weight:600}
-.alarm{display:grid;place-items:center;background:var(--red);color:#fff}
-.alarm svg{width:auto;height:62%;max-height:200px}
 .col{display:flex;flex-direction:column;gap:14px;flex:1}
 .park{border-radius:14px;padding:16px 21px 18px}
 .park .big{font:500 66px/1.02 Dial}
@@ -98,7 +96,9 @@ strong{font-weight:600}
 .park .keys button[aria-pressed=true]{background:var(--letter);border-color:var(--letter);color:#0b3c60}
 #patternKeys{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px;max-width:440px}
 #patternKeys button{padding:0}
-.pic:not(.alarm){padding:14px}
+.pic{padding:14px}
+#warn .flow{justify-content:center}
+#warn .foot{margin-top:0}
 .flow.sets{gap:0}
 .wide{display:none}
 .track{width:100%;height:6px;border-radius:3px;background:rgba(226,245,255,.2);margin-top:14px;overflow:hidden}
@@ -142,7 +142,8 @@ strong{font-weight:600}
   .flow .foot .strong{width:auto;padding:0 28px}
   .flow.sets{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;align-content:start}
   .flow.sets .set:nth-last-child(2){border-bottom:0}
-  .alarm svg{height:auto;width:52%}
+  #warn{width:min(520px,100%)}
+  #warn .flow{padding-top:36px}
 }
 
 #air{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;background:#000;z-index:9;touch-action:none}
@@ -162,16 +163,10 @@ strong{font-weight:600}
 <body>
 
 <main id="warn" class="page" hidden>
-  <div class="bar"><h1>Wimwave</h1></div>
-  <div class="flow two">
-    <div class="pic alarm" aria-hidden="true"><svg viewBox="0 0 120 108"><path d="M60 10L112 98H8Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M60 42v26" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="83" r="5" fill="currentColor"/></svg></div>
-    <div class="col">
-      <h2>Photosensitive epilepsy warning</h2>
-      <p><strong>Transmitting fills the whole screen with flickering stripes.</strong> Patterns like these can trigger seizures in some people, including people who have never had one.</p>
-      <p>If you or anyone nearby has epilepsy, or has ever had a seizure, don't use this without asking a doctor first.</p>
-      <p>Stop and look away at once if anyone feels dizzy, sees strangely, twitches or gets confused. Nobody has to watch the stripes. A phone works just as well lying face down on the radio.</p>
-      <div class="foot"><button class="strong" id="understood">I understand</button></div>
-    </div>
+  <div class="flow">
+    <h2>Epilepsy warning</h2>
+    <p>Transmitting fills the screen with flickering stripes, which can trigger seizures in people with photosensitive epilepsy.</p>
+    <div class="foot"><button class="strong" id="understood">OK</button></div>
   </div>
 </main>
 
@@ -192,7 +187,7 @@ strong{font-weight:600}
 <main id="find" class="page" hidden>
   <div class="bar"><h1>Match my radio</h1><button class="icon" data-go="main" aria-label="Close"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="flow two">
-    <div class="glass park"><p>Set your radio to</p><p class="big"><span id="parkAt"></span><small>AM</small></p><p class="small">and leave it there. If a station is on that spot, use another:</p><div class="keys" id="parks"></div></div>
+    <div class="glass park"><p>Set your radio to about</p><p class="big"><span id="parkAt"></span><small>AM</small></p><p class="small">and leave it there. It doesn't have to be exact. If there's a station, use another:</p><div class="keys" id="parks"></div></div>
     <div class="col">
       <p>Every screen draws at its own speed. The page tries each speed in turn until its signal lands on your radio, so you don't have to tune.</p>
       <ol>
@@ -239,7 +234,7 @@ strong{font-weight:600}
     <div class="set"><b>Line rate</b><p class="small quiet" id="rateText"></p><p class="small quiet" style="margin-top:6px">How fast your screen draws. It decides how closely the dial matches a real radio.</p>
       <div style="margin-left:-12px"><button class="link" data-go="find">Match my radio</button><button class="link" id="resetRate">Reset</button></div></div>
     <div class="set"><b>Stripe pattern</b><p class="small quiet">Phones with OLED screens need pattern 1. LCD screens, as in most computers, cancel plain stripes, so one of the others is louder. Match my radio picks the best one for you.</p><div class="keys" id="patternKeys"></div></div>
-    <div class="set"><b>Flickering stripes</b><p class="small quiet">Transmitting can trigger seizures in people with photosensitive epilepsy.</p><button class="link" style="margin-left:-12px" data-go="warn">Read the warning again</button></div>
+    <div class="set"><b>Epilepsy warning</b><p class="small quiet">Transmitting fills the screen with flickering stripes, which can trigger seizures in people with photosensitive epilepsy.</p></div>
     <div class="set"><b>If you hear nothing</b><p class="small quiet">Use full brightness and turn off battery saver. If you can choose a screen resolution, pick the screen's own or the highest, because a scaled picture blurs the stripes. Hold a phone upright. Move the radio around the screen, because the best spot varies, and on a computer set the browser's zoom to 100%.</p></div>
     <div class="set" style="border:0"><b>The Android app does more</b><p class="small quiet">It keeps better time, and adds SSB, Morse, teletype, pictures and WSPR.</p><p style="margin-top:4px"><a class="link" style="padding:0" href="https://github.com/EvanBoyar/wimwave">Get it, or read how this works</a></p></div>
   </div>

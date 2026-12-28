@@ -7,16 +7,13 @@ Sends sound to a nearby AM radio by drawing stripes on a phone's screen. It runs
 The [Android app](https://github.com/EvanBoyar/wimwave) does more and keeps better time. Its README explains
 [how this works](https://github.com/EvanBoyar/wimwave#how-it-works).
 
-## Photosensitive epilepsy warning
-
-Transmitting fills the whole screen with flickering stripes. Patterns like these can trigger seizures in some people, including
-people who have never had one. If you or anyone nearby has epilepsy, or has ever had a seizure, don't use this without asking a
-doctor first.
+**Epilepsy warning:** transmitting fills the screen with flickering stripes, which can trigger seizures in people with
+photosensitive epilepsy.
 
 ## Using it
 
 1. Turn the screen brightness all the way up, and turn off battery saver.
-2. Tap **Match my radio**, set an AM radio to the frequency shown, and lay it against the screen.
+2. Tap **Match my radio**, set an AM radio to roughly the frequency shown, and lay it against the screen.
 3. Leave the radio alone. The page moves its signal until the microphone hears it land there, which takes a minute or so. If
    you'd rather not use the microphone, you can listen for it yourself.
 4. Pick a test tone, the microphone or an audio file, and tap **Transmit**.
