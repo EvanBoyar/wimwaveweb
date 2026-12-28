@@ -151,20 +151,22 @@ strong{font-weight:600}
 
 #air{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;background:#000;z-index:9;touch-action:none}
 #air canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
-#rail{position:absolute;top:0;right:0;bottom:0;width:112px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom))}
+#rail{position:absolute;top:0;right:0;bottom:0;width:124px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom))}
 #rail .mhz{font:500 34px/1 Dial}
-#rail .strong{min-height:52px}
-#rail .plain{min-height:44px;width:100%;color:var(--letter);font-weight:500}
+#rail{color:#d6fff0}
+#rail .strong{min-height:52px;background:none;border:2px solid currentColor;color:inherit}
+#chip{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));padding:8px 16px;border-radius:10px;background:#0b3c60;color:var(--letter);font:500 26px/1.2 Dial}
+#rail .plain{min-height:44px;width:100%;color:inherit;font-weight:500}
 #rail .push{margin-top:auto}
-#rail .icon{width:100%;color:var(--letter);border-radius:10px}
-#rail .icon:active{background:rgba(226,245,255,.16)}
+#rail .icon{width:100%;color:inherit;border-radius:10px}
+#rail .icon:active{box-shadow:0 0 0 2px currentColor}
 #rail .pair{display:flex;margin:4px 0}
 #showing{width:100%}
 #keys{white-space:pre-line}
 #rail .by{gap:4px;margin-top:10px}
-.by button{flex:1;min-height:40px;border-radius:7px;font-weight:500;font-size:15px;white-space:nowrap;color:var(--letter)}
-.by button[aria-pressed=true]{background:var(--letter);color:#0b3c60}
-@media (hover:hover){#rail .icon:hover{background:rgba(226,245,255,.12)}#rail{width:148px}}
+.by button{flex:1;min-height:40px;padding:0;border-radius:7px;font-weight:500;font-size:14px;white-space:nowrap;color:inherit;border:1.5px solid transparent}
+.by button[aria-pressed=true]{border-color:currentColor}
+@media (hover:hover){#rail .icon:hover,#rail .strong:hover{box-shadow:0 0 0 1.5px currentColor}#rail{width:148px}}
 </style>
 </head>
 <body>
@@ -250,7 +252,8 @@ strong{font-weight:600}
 
 <div id="air" hidden>
   <canvas></canvas>
-  <div id="rail" class="glass">
+  <p id="chip" hidden></p>
+  <div id="rail">
     <div id="guide" hidden><p style="font-weight:500" id="guideHead"></p><p class="small" id="guideText" style="margin-top:8px"></p><div class="track" id="track"><i></i></div>
       <div id="trim"><button class="icon" id="more" aria-label="Up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><button class="icon" id="less" aria-label="Down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
     <div id="showing"><button class="icon" id="airUp" aria-label="Tune up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><p class="mhz" id="airKhz"></p><p id="airMode" style="opacity:.8"></p><button class="icon" id="airDown" aria-label="Tune down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button><div class="pair by" role="group" aria-label="Step size"><button data-step="10">10 kHz</button><button data-step="1">1 kHz</button></div></div>
@@ -307,7 +310,7 @@ let khz = store.get('khz', 1000), mode = store.get('mode', 'AM'), step = store.g
 const plan = () => Tx.nearest(khz * 1000, mode, rate());
 const text = k => (Math.round(k * 10) / 10).toString();
 
-function tune(k) { khz = Math.min(30000, Math.max(100, Math.round(k * 10) / 10)); store.set('khz', khz); if (live?.retune) { live.retune(); rail(true); } show(); }
+function tune(k) { khz = Math.min(30000, Math.max(100, Math.round(k * 10) / 10)); store.set('khz', khz); if (live?.retune) { live.retune(); flash(`${$('airKhz').textContent} kHz`); } show(); }
 function go(p) {
   page = p;
   for (const m of document.querySelectorAll('main')) m.hidden = m.id !== p;
@@ -440,19 +443,23 @@ function painter() {
   const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\n' + code); gl.compileShader(s); return s; };
   const p = gl.createProgram();
   gl.attachShader(p, make(gl.VERTEX_SHADER, 'void main(){vec2 v=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(v,0,1);}'));
-  gl.attachShader(p, make(gl.FRAGMENT_SHADER, 'precision highp float;precision highp int;uniform highp sampler2D t;uniform int h;uniform int k;out vec4 c;void main(){int x=int(gl_FragCoord.x),y=h-1-int(gl_FragCoord.y);float v=texelFetch(t,ivec2(0,y),0).r;ivec3 s=ivec3(0,1,2)+3*x;int col=k&3;ivec3 f=col==1?s&1:col==2?ivec3(x&1):col==3?(s>>1)&1:ivec3(0);if(k>3)f=f^ivec3(y&1);c=vec4(mix(vec3(v),vec3(1.-v),vec3(f)),1);}'));
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, 'precision highp float;precision highp int;uniform highp sampler2D t;uniform int h;uniform int k;uniform int e;out vec4 c;void main(){int x=int(gl_FragCoord.x),y=h-1-int(gl_FragCoord.y);float v=texelFetch(t,ivec2(0,y),0).r;ivec3 s=ivec3(0,1,2)+3*x;int col=k&3;ivec3 f=col==1?s&1:col==2?ivec3(x&1):col==3?(s>>1)&1:ivec3(0);if(k>3)f=f^ivec3(y&1);c=vec4(mix(vec3(v),vec3(1.-v),vec3(f)),1);if(x>=e)c.rgb*=vec3(.6,0,1);}'));
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
   gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST);
-  const size = gl.getUniformLocation(p, 'h'), kind = gl.getUniformLocation(p, 'k');
+  const size = gl.getUniformLocation(p, 'h'), kind = gl.getUniformLocation(p, 'k'), edge = gl.getUniformLocation(p, 'e');
   return buf => {
     if (gl.drawingBufferHeight !== buf.length) return;
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.uniform1i(size, buf.length); gl.uniform1i(kind, pattern);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.uniform1i(size, buf.length); gl.uniform1i(kind, pattern); gl.uniform1i(edge, panelFrom);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, buf.length, 0, gl.RED, gl.UNSIGNED_BYTE, buf); gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
 let paint;
+/* The panel takes only the green out of the stripes behind it, and dims the red. That is dark enough to read on, and the red
+   and blue columns carry on sending. */
+let panelFrom = 1e6;
+function placePanel() { const r = $('rail'); panelFrom = r.hidden ? 1e6 : Math.round(glass.width * (1 - r.offsetWidth / air.clientWidth)); }
 
 /** One canvas pixel per screen pixel, or the stripes blur. */
 const sizer = new ResizeObserver(e => {
@@ -461,6 +468,7 @@ const sizer = new ResizeObserver(e => {
   if (!w || !h) return;
   if (glass.width !== w) glass.width = w; if (glass.height !== h) glass.height = h;
   if (live) live.rows = h;
+  placePanel();
 });
 
 /** [kind] is send, auto when the page listens for its own signal, or ear when the person does. */
@@ -528,7 +536,12 @@ function stop(why) {
   show();
   if (why) { if (page !== 'main') go('main'); say(why); }
 }
-function rail(on) { $('rail').hidden = !on; air.style.cursor = on ? '' : 'none'; clearTimeout(rail.timer); if (on && live && !live.find) rail.timer = setTimeout(() => rail(false), 5000); }
+/** A change made with the panel hidden shows for a moment in the corner, and leaves the stripes alone. */
+function flash(t) {
+  if (!$('rail').hidden) return rail(true);
+  $('chip').textContent = t; $('chip').hidden = false; clearTimeout(flash.timer); flash.timer = setTimeout(() => { $('chip').hidden = true; }, 1200);
+}
+function rail(on) { $('rail').hidden = !on; if (on) $('chip').hidden = true; placePanel(); air.style.cursor = on ? '' : 'none'; clearTimeout(rail.timer); if (on && live && !live.find) rail.timer = setTimeout(() => rail(false), computer ? 2500 : 5000); }
 air.onpointermove = e => { if (e.pointerType === 'mouse' && live && !live.find && (Math.abs(e.movementX) + Math.abs(e.movementY) > 1)) rail(true); };
 glass.onclick = () => { if (live && !live.find) rail($('rail').hidden); };
 $('hide').onclick = () => { if (live?.find) quit(''); else rail(false); };
@@ -547,7 +560,7 @@ document.addEventListener('keydown', e => {
   if (turn && live?.trim) { e.preventDefault(); live.trim(turn); }
   else if (turn && page === 'main' && !live) { e.preventDefault(); nudge(turn, e.shiftKey ? 1 : step); }
   else if (turn && live && !live.find) { e.preventDefault(); nudge(turn, e.shiftKey ? 1 : step); }
-  if (swap && live && live.kind !== 'auto') { e.preventDefault(); setPattern(pattern + swap); if (!live.find) rail(true); }
+  if (swap && live && live.kind !== 'auto') { e.preventDefault(); setPattern(pattern + swap); if (!live.find) flash($('patternNow').textContent); }
 });
 
 /* ---- finding the line rate ---- */
