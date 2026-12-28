@@ -19,7 +19,8 @@ photosensitive epilepsy.
    you'd rather not use the microphone, you can listen for it yourself.
 4. Pick a test tone, the microphone or an audio file, and tap **Transmit**.
 
-While it transmits, the arrow buttons tune up and down, and so do the arrow keys on a computer.
+While it transmits, the arrow buttons tune in steps of 10 or 1 kHz. On a computer the up and down arrow keys do too, and holding
+Shift makes them 1 kHz.
 
 It sends AM, and narrow FM for radios that receive it. Sound is handled on the phone and isn't uploaded anywhere.
 

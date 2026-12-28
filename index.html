@@ -160,6 +160,9 @@ strong{font-weight:600}
 #rail .icon:active{background:rgba(226,245,255,.16)}
 #rail .pair{display:flex;margin:4px 0}
 #showing{width:100%}
+#rail .by{gap:4px;margin-top:10px}
+.by button{flex:1;min-height:40px;border-radius:7px;font-weight:500;font-size:15px;white-space:nowrap;color:var(--letter)}
+.by button[aria-pressed=true]{background:var(--letter);color:#0b3c60}
 @media (hover:hover){#rail .icon:hover{background:rgba(226,245,255,.12)}#rail{width:148px}}
 </style>
 </head>
@@ -228,7 +231,7 @@ strong{font-weight:600}
     <button class="pick" role="radio" data-src="file"><svg class="i"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 18V6l12-2v12"/></svg><div><b id="fileName">Audio file</b><span class="small" id="fileText">Music or a recording</span></div><svg class="i tick"><path d="M5 13l4 4L19 7"/></svg></button>
   </div>
   <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" hidden>
-  <div class="foot"><p class="small quiet" id="tip"></p><p class="small quiet wide" id="hint">The up and down arrow keys tune, here and while transmitting.</p><div class="go"><button class="link" data-go="find" style="white-space:nowrap">Match radio</button><button class="strong" id="send">Transmit</button></div></div>
+  <div class="foot"><p class="small quiet" id="tip"></p><p class="small quiet wide" id="hint">The up and down arrow keys tune, here and while transmitting. Hold Shift for 1 kHz.</p><div class="go"><button class="link" data-go="find" style="white-space:nowrap">Match radio</button><button class="strong" id="send">Transmit</button></div></div>
 </main>
 
 <main id="settings" class="page" hidden>
@@ -250,7 +253,7 @@ strong{font-weight:600}
     <div id="guide" hidden><p style="font-weight:500" id="guideHead"></p><p class="small" id="guideText" style="margin-top:8px"></p><div class="track" id="track"><i></i></div>
       <div id="trim"><button class="icon" id="more" aria-label="Up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><button class="icon" id="less" aria-label="Down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
     <div id="patterns"><p style="font-weight:500" id="patternNow"></p><div class="pair"><button class="icon" id="prev" aria-label="Previous pattern"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="next" aria-label="Next pattern"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
-    <div id="showing"><button class="icon" id="airUp" aria-label="Tune up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><p class="mhz" id="airKhz"></p><p id="airMode" style="opacity:.8"></p><button class="icon" id="airDown" aria-label="Tune down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div>
+    <div id="showing"><button class="icon" id="airUp" aria-label="Tune up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><p class="mhz" id="airKhz"></p><p id="airMode" style="opacity:.8"></p><button class="icon" id="airDown" aria-label="Tune down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button><div class="pair by" role="group" aria-label="Step size"><button data-step="10">10 kHz</button><button data-step="1">1 kHz</button></div></div>
     <p class="small" id="keys" style="opacity:.8"></p>
     <p class="small" id="airNote"></p>
     <button class="strong push" id="stop">Stop</button>
@@ -321,6 +324,7 @@ function show() {
     $('rateText').textContent = `${Math.round(rate()).toLocaleString()} lines a second. ${lines ? 'Found with your radio.' : known ? 'Already measured for this phone.' : 'This is a guess until you match a radio and type in its frequency.'}`;
     $('resetRate').hidden = !lines;
   }
+  for (const x of document.querySelectorAll('[data-step]')) x.setAttribute('aria-pressed', +x.dataset.step === step);
   for (const x of document.querySelectorAll('[data-pattern]')) x.setAttribute('aria-pressed', +x.dataset.pattern === pattern);
   if (page !== 'main' || live) return;
   const p = plan(), db = Tx.strength(p.hz, rate()), near = Math.abs(p.hz / 1000 - khz) < 0.3;
@@ -329,7 +333,6 @@ function show() {
   $('mode').value = mode;
   const b = BANDS.find(x => khz >= x[1] && khz <= x[2]); $('band').value = b ? b[0] : '';
   $('signal').textContent = db > -4 ? 'Strong signal' : db > -10 ? 'Fair signal' : 'Weak signal';
-  for (const x of document.querySelectorAll('[data-step]')) x.setAttribute('aria-pressed', +x.dataset.step === step);
   for (const x of document.querySelectorAll('[data-src]')) x.setAttribute('aria-checked', x.dataset.src === src);
   const at = text(near ? khz : p.hz / 1000);
   // Found by ear or microphone, with no number to go by: the radio is already in the right place.
@@ -364,7 +367,7 @@ function drawScale() {
   c.onpointermove = e => { if (from) tune(Math.round((from[1] - (e.clientX - from[0]) / (step === 10 ? 1.9 : 9)) / step) * step); };
   c.onpointerup = c.onpointercancel = () => { from = null; };
 }
-const nudge = d => tune(khz % step ? (d > 0 ? Math.ceil(khz / step) : Math.floor(khz / step)) * step : khz + d * step);
+const nudge = (d, by = step) => tune(khz % by ? (d > 0 ? Math.ceil(khz / by) : Math.floor(khz / by)) * by : khz + d * by);
 /** One step for a tap, and more for as long as it is held. */
 function holdable(id, act) {
   let t, held = false; const off = () => { clearTimeout(t); clearInterval(t); };
@@ -386,7 +389,7 @@ function best(b) {
 }
 $('band').onchange = e => { const b = BANDS.find(x => x[0] === e.target.value); mode = b[3]; step = b[4]; store.set('mode', mode); store.set('step', step); tune(best(b)); };
 $('mode').onchange = e => { mode = e.target.value; store.set('mode', mode); show(); };
-for (const x of document.querySelectorAll('[data-step]')) x.onclick = () => { step = +x.dataset.step; store.set('step', step); show(); };
+for (const x of document.querySelectorAll('[data-step]')) x.onclick = () => { step = +x.dataset.step; store.set('step', step); if (live) rail(true); show(); };
 for (const x of document.querySelectorAll('[data-go]')) x.onclick = () => go(x.dataset.go);
 
 /* ---- sound sources ---- */
@@ -467,7 +470,7 @@ async function start(kind) {
   const me = live = { find, kind, rows: 0, ended: false };
   air.hidden = false; rail(true);
   $('guide').hidden = !find; $('showing').hidden = find; $('trim').hidden = true; $('patterns').hidden = kind !== 'ear' || !computer; $('hide').textContent = find ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
-  $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? 'Left and right arrow keys change the pattern.' : 'Up and down arrow keys tune.'; setPattern(pattern);
+  $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? 'Left and right arrow keys change the pattern.' : 'Up and down arrow keys tune. Hold Shift for 1 kHz.'; setPattern(pattern);
   $('stop').textContent = find ? 'I hear it' : 'Stop'; $('stop').hidden = kind === 'auto';
   if (find) guide('Getting ready', 'Leave the radio alone', 0);
   if (canFill) { try { await air.requestFullscreen({ navigationUI: 'hide' }); me.full = true; screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} }
@@ -539,10 +542,10 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const typing = /^(INPUT|SELECT)$/.test(document.activeElement?.tagName || '') && !live, turn = { ArrowUp: 1, ArrowDown: -1 }[e.key], swap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (e.key === 'Escape' && live) return live.find ? quit('') : stop();
-  if (typing) { if (turn && document.activeElement === $('khz')) { e.preventDefault(); document.activeElement.blur(); nudge(turn); } return; }
+  if (typing) { if (turn && document.activeElement === $('khz')) { e.preventDefault(); document.activeElement.blur(); nudge(turn, e.shiftKey ? 1 : step); } return; }
   if (turn && live?.trim) { e.preventDefault(); live.trim(turn); }
-  else if (turn && page === 'main' && !live) { e.preventDefault(); nudge(turn); }
-  else if (turn && live && !live.find) { e.preventDefault(); nudge(turn); }
+  else if (turn && page === 'main' && !live) { e.preventDefault(); nudge(turn, e.shiftKey ? 1 : step); }
+  else if (turn && live && !live.find) { e.preventDefault(); nudge(turn, e.shiftKey ? 1 : step); }
   if (swap && live && live.kind !== 'auto') { e.preventDefault(); setPattern(pattern + swap); if (!live.find) rail(true); }
 });
 
