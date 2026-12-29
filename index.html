@@ -96,6 +96,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .keys button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
 .set{padding:16px 0;border-bottom:1px solid var(--line)}
 .set b{font-weight:500}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;min-height:64px;padding:8px 0;text-align:left}
+.switch b,.switch .small{display:block}
+.switch i{flex:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--quiet);position:relative;transition:background .15s,border-color .15s}
+.switch i::after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--quiet);transition:transform .15s,background .15s}
+.switch[aria-checked=true] i{background:var(--blue);border-color:var(--blue)}
+.switch[aria-checked=true] i::after{background:var(--face);transform:translateX(20px) scale(1.25)}
+@media (prefers-reduced-motion:reduce){.switch i,.switch i::after{transition:none}}
 
 strong{font-weight:600}
 .col{display:flex;flex-direction:column;gap:14px;flex:1}
@@ -155,6 +162,8 @@ strong{font-weight:600}
   .flow .foot{grid-template-columns:auto auto;justify-content:start;gap:12px;align-items:center}
   .flow .foot .strong{width:auto;padding:0 28px}
   .flow.sets{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;align-content:start}
+  .options{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+  .switch{align-items:flex-start}
   .flow.sets .set:nth-last-child(2){border-bottom:0}
   #warn{width:min(520px,100%)}
   #warn .flow{padding-top:36px}
@@ -166,6 +175,7 @@ strong{font-weight:600}
 #rail .mhz{font:500 34px/1 Dial}
 #rail{color:#d6fff0}
 #rail .strong{min-height:52px;background:none;border:2px solid currentColor;color:inherit}
+#ready{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:16px 28px;border-radius:14px;background:#0b3c60;color:var(--letter);font-weight:500;font-size:22px;white-space:nowrap;pointer-events:none}
 #chip{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));padding:8px 16px;border-radius:10px;background:#0b3c60;color:var(--letter);font:500 26px/1.2 Dial}
 #rail .plain{min-height:44px;width:100%;color:inherit;font-weight:500}
 #rail .push{margin-top:auto}
@@ -251,6 +261,11 @@ strong{font-weight:600}
 <main id="settings" class="page" hidden>
   <div class="bar"><h1>Settings</h1><button class="icon" data-go="main" aria-label="Close"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="flow sets">
+    <div class="set options">
+      <button class="switch" role="switch" data-option="hide"><span><b>Hide the controls</b><span class="small quiet">Start with only the stripes. Click or tap to show the controls.</span></span><i></i></button>
+      <button class="switch" role="switch" data-option="repeat"><span><b>Repeat</b><span class="small quiet">Play an audio file again when it ends, until you stop.</span></span><i></i></button>
+      <button class="switch" role="switch" data-option="wait"><span><b>Wait for the spacebar</b><span class="small quiet">Open full screen, but send nothing until you press Space. On a phone, tap.</span></span><i></i></button>
+    </div>
     <div class="set"><b>Your screen</b><p class="small quiet" id="screenText"></p></div>
     <div class="set"><b>Line rate</b><p class="small quiet" id="rateText"></p><p class="small quiet" style="margin-top:6px">How fast your screen draws. It decides how closely the dial matches a real radio.</p>
       <div style="margin-left:-12px"><button class="link" data-go="find">Match my radio</button><button class="link" id="resetRate">Reset</button></div></div>
@@ -264,6 +279,7 @@ strong{font-weight:600}
 <div id="air" hidden>
   <canvas></canvas>
   <p id="chip" hidden></p>
+  <p id="ready" role="status" hidden></p>
   <div id="rail">
     <div id="guide" hidden><p style="font-weight:500" id="guideHead"></p><p class="small" id="guideText" style="margin-top:8px"></p><div class="track" id="track"><i></i></div>
       <div id="trim"><button class="icon" id="more" aria-label="Up"><svg class="i"><path d="M5 15l7-7 7 7"/></svg></button><button class="icon" id="less" aria-label="Down"><svg class="i"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
@@ -321,8 +337,11 @@ let khz = store.get('khz', 1000), mode = store.get('mode', 'AM'), step = store.g
 const plan = () => Tx.nearest(khz * 1000, mode, rate());
 const text = k => (Math.round(k * 10) / 10).toString();
 
+/** The switches in Settings, all off until someone turns them on. */
+const option = { hide: store.get('hide', false), repeat: store.get('repeat', false), wait: store.get('wait', false) };
 function tune(k) { khz = Math.min(30000, Math.max(100, Math.round(k * 10) / 10)); store.set('khz', khz); if (live?.retune) { live.retune(); flash(`${$('airKhz').textContent} kHz`); } show(); }
 function go(p) {
+  if (p === 'main') store.set('welcomed', true);
   page = p;
   for (const m of document.querySelectorAll('main')) m.hidden = m.id !== p;
   scrollTo(0, 0); say(''); sayFind(''); show();
@@ -340,6 +359,7 @@ function show() {
     $('resetRate').hidden = !lines;
   }
   for (const x of document.querySelectorAll('[data-step]')) x.setAttribute('aria-pressed', +x.dataset.step === step);
+  for (const x of document.querySelectorAll('[data-option]')) x.setAttribute('aria-checked', option[x.dataset.option]);
   for (const x of document.querySelectorAll('[data-pattern]')) x.setAttribute('aria-pressed', +x.dataset.pattern === pattern);
   if (page !== 'main' || live) return;
   const p = plan(), db = Tx.strength(p.hz, rate()), near = Math.abs(p.hz / 1000 - khz) < 0.3;
@@ -487,8 +507,10 @@ async function start(kind) {
   const find = kind !== 'send';
   if (live) return;
   say('');
-  const me = live = { find, kind, rows: 0, ended: false };
-  air.hidden = false; rail(true);
+  const me = live = { find, kind, rows: 0, ended: false, waiting: !find && option.wait };
+  // Space belongs to the transmission now, not to the button that was pressed last.
+  document.activeElement?.blur();
+  air.hidden = false; rail(find || !option.hide); $('ready').hidden = true;
   $('guide').hidden = !find; $('showing').hidden = find; $('trim').hidden = true; $('patterns').hidden = kind === 'auto' || !(computer || pattern); $('hide').textContent = find ? 'Cancel' : 'Hide this'; $('airNote').textContent = '';
   $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? '← → pattern' : '↑ ↓ tune\nShift for 1 kHz\n← → pattern'; setPattern(pattern);
   $('stop').textContent = find ? 'I hear it' : 'Stop'; $('stop').hidden = kind === 'auto';
@@ -505,11 +527,12 @@ async function start(kind) {
     try { mic = await openMic(); } catch { if (live === me) stop("The microphone isn't available. Allow it for this page and try again."); return; }
     if (live !== me) return mic.close();
     me.mic = mic; next = mic.next;
-  } else if (src === 'file') { let i = 0; const s = sound; next = () => i < s.length ? s[i++] : (me.ended = true, 0); }
+  } else if (src === 'file') { let i = 0; const s = sound; next = () => { if (i >= s.length) { if (!option.repeat) { me.ended = true; return 0; } i = 0; } return s[i++]; }; }
   else next = Tx.tone();
   paint ??= painter(); if (!paint) return stop("This browser can't draw the stripes. Try the latest Chrome.");
   try { sizer.observe(glass, { box: 'device-pixel-content-box' }); } catch { sizer.observe(glass); }
   navigator.wakeLock?.request('screen').then(l => { if (live === me) me.lock = l; else l.release(); }).catch(() => {});
+  if (me.waiting) { $('ready').textContent = computer ? 'Press Space to start' : 'Tap to start'; $('ready').hidden = false; me.begin = () => { me.waiting = false; me.begin = null; $('ready').hidden = true; }; }
   const clock = new Tx.RefreshClock(screenHz); let sender, buf, shown = 0;
   const aim = () => find ? { n: 0, side: 1, offset: sender.rate / 4 } : Tx.nearest(khz * 1000, mode, sender.rate);
   const label = () => { const k = sender.plan.hz / 1000; return text(Math.abs(k - khz) < 0.3 ? khz : k); };
@@ -532,7 +555,8 @@ async function start(kind) {
         $('airNote').textContent = refresh && Math.abs(hz / refresh - 1) > 0.05 ? `Your screen is now refreshing ${Math.round(hz)} times a second.` : '';
       }
     }
-    for (let i = Math.min(n, 12); i > 0; i--) sender.draw(buf);
+    // Plain grey gives off no signal, so nothing is sent until it is time.
+    if (me.waiting) buf.fill(127); else for (let i = Math.min(n, 12); i > 0; i--) sender.draw(buf);
     paint(buf);
     if (me.ended) stop();
   };
@@ -553,8 +577,9 @@ function flash(t) {
   $('chip').textContent = t; $('chip').hidden = false; clearTimeout(flash.timer); flash.timer = setTimeout(() => { $('chip').hidden = true; }, 1200);
 }
 function rail(on) { $('rail').hidden = !on; if (on) $('chip').hidden = true; placePanel(); air.style.cursor = on ? '' : 'none'; clearTimeout(rail.timer); if (on && live && !live.find) rail.timer = setTimeout(() => rail(false), computer ? 2500 : 5000); }
-air.onpointermove = e => { if (e.pointerType === 'mouse' && live && !live.find && (Math.abs(e.movementX) + Math.abs(e.movementY) > 1)) rail(true); };
-glass.onclick = () => { if (live && !live.find) rail($('rail').hidden); };
+// With the controls hidden on purpose, a nudge of the mouse isn't enough to bring them back.
+air.onpointermove = e => { if (e.pointerType === 'mouse' && live && !live.find && !(option.hide && $('rail').hidden) && (Math.abs(e.movementX) + Math.abs(e.movementY) > 1)) rail(true); };
+glass.onclick = () => { if (live?.begin && !computer) live.begin(); else if (live && !live.find) rail($('rail').hidden); };
 $('hide').onclick = () => { if (live?.find) quit(''); else rail(false); };
 $('stop').onclick = () => { if (live?.find) live.press?.(); else stop(); };
 $('send').onclick = () => start('send');
@@ -567,6 +592,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const typing = /^(INPUT|SELECT)$/.test(document.activeElement?.tagName || '') && !live, turn = { ArrowUp: 1, ArrowDown: -1 }[e.key], swap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (e.key === 'Escape' && live) return live.find ? quit('') : stop();
+  if (e.key === ' ' && live?.begin) { e.preventDefault(); return live.begin(); }
   if (typing) { if (turn && document.activeElement === $('khz')) { e.preventDefault(); document.activeElement.blur(); nudge(turn, e.shiftKey ? 1 : step); } return; }
   if (turn && live?.trim) { e.preventDefault(); live.trim(turn); }
   else if (turn && page === 'main' && !live) { e.preventDefault(); nudge(turn, e.shiftKey ? 1 : step); }
@@ -647,13 +673,14 @@ async function search(me, sender, clock) {
   done(Tx.middle([...fine]));
 }
 holdable('more', () => live?.trim?.(1)); holdable('less', () => live?.trim?.(-1));
+for (const x of document.querySelectorAll('[data-option]')) x.onclick = () => { const k = x.dataset.option; option[k] = !option[k]; store.set(k, option[k]); show(); };
 $('resetRate').onclick = () => { lines = refresh = null; store.set('lines', null); store.set('refresh', null); show(); };
 
 $('patternKeys').append(...Array.from({ length: PATTERNS }, (_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.dataset.pattern = i; b.onclick = () => setPattern(i); return b; }));
 $('appleNote').hidden = !apple || !!navigator.standalone;
 addEventListener('resize', show);
 document.fonts?.ready.then(show);
-const home = () => go(lines || store.get('khz', null) ? 'main' : 'hello');
+const home = () => go(lines || store.get('khz', null) || store.get('welcomed', false) ? 'main' : 'hello');
 $('understood').onclick = () => { store.set('warned', true); home(); };
 watchSpeed(); if (store.get('warned', false)) home(); else go('warn');
 </script>

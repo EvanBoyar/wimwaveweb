@@ -22,6 +22,9 @@ photosensitive epilepsy.
 While it transmits, the arrow buttons tune in steps of 10 or 1 kHz. On a computer the up and down arrow keys do too, and holding
 Shift makes them 1 kHz.
 
+Settings has switches to hide the controls when transmission starts, repeat an audio file, and wait for the spacebar before
+sending. All are off at first.
+
 It sends AM, and narrow FM for radios that receive it. Sound is handled on the phone and isn't uploaded anywhere.
 
 ## What to expect
