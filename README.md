@@ -31,7 +31,8 @@ It sends AM, and narrow FM for radios that receive it. Sound is handled on the p
 
 - **Android** should work best, ideally in Chrome. A browser can't choose exactly when each picture appears, so there may be
   some crackle.
-- **iPhones** don't let a page use the whole screen, which adds buzz. Adding the page to the Home Screen should help.
+- **iPhones** only give a web page the whole screen when it's opened from the Home Screen, so the page asks you to add it there
+  first. This works from Safari and Chrome.
 - **Computers** mostly have LCD screens, which flip the voltage from column to column. That cancels plain stripes, so there are
   eight stripe patterns, and matching the radio picks the strongest. Chrome is the best choice, since Safari usually runs
   pages at 60 pictures a second.

@@ -200,6 +200,20 @@ strong{font-weight:600}
   </div>
 </main>
 
+<main id="iphone" class="page" hidden>
+  <div class="bar"><h1>Wimwave</h1></div>
+  <div class="flow">
+    <h2>Add this to your Home Screen</h2>
+    <p>An iPhone only gives a web page the whole screen when you open it from the Home Screen. Wimwave needs all of it.</p>
+    <ol>
+      <li id="shareStep"></li>
+      <li>Tap Add to Home Screen, then Add. If it asks, keep Open as Web App on.</li>
+      <li>Open Wimwave from your Home Screen.</li>
+    </ol>
+    <div class="foot"><button class="link" id="anyway">Continue here anyway</button></div>
+  </div>
+</main>
+
 <main id="hello" class="page" hidden>
   <div class="bar"><h1>Wimwave</h1></div>
   <div class="flow two">
@@ -208,7 +222,6 @@ strong{font-weight:600}
     <h2>Send sound to a radio with your screen</h2>
     <p>Your screen gives off a faint radio signal whenever it draws stripes. This page picks the stripes so that an AM radio a few centimetres away can hear them.</p>
     <p>You need a radio that receives AM. Nothing is installed, and your sound never leaves this device.</p>
-    <div id="appleNote" class="note small" style="margin:0" hidden>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen, and start it from there. Safari can't give a page the whole screen, so expect more buzz.</div>
     <div class="foot"><button class="strong" data-go="find">Match my radio</button><button class="link" data-go="main">Skip for now</button></div>
     </div>
   </div>
@@ -299,6 +312,9 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('wimwave.' + k)); return v ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('wimwave.' + k) : localStorage.setItem('wimwave.' + k, JSON.stringify(v)); } catch {} } };
 const BANDS = [['AM broadcast', 530, 1700, 'AM', 10], ['160 m', 1800, 2000, 'AM', 1], ['80 m', 3500, 4000, 'AM', 1], ['40 m', 7000, 7300, 'AM', 1], ['20 m', 14000, 14350, 'AM', 1]];
 const apple = /iPhone|iPod/.test(navigator.userAgent), canFill = !!document.documentElement.requestFullscreen;
+const fromHome = !!navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+// iPhones have no full screen for web pages, except by opening them from the Home Screen.
+let homeFirst = apple && !canFill && !fromHome;
 
 /* ---- the screen ---- */
 // The panel's own line count, which may be more than the page gets to draw on.
@@ -515,6 +531,8 @@ async function start(kind) {
   $('keys').hidden = !computer || kind === 'auto'; $('keys').textContent = find ? '← → pattern' : '↑ ↓ tune\nShift for 1 kHz\n← → pattern'; setPattern(pattern);
   $('stop').textContent = find ? 'I hear it' : 'Stop'; $('stop').hidden = kind === 'auto';
   if (find) guide('Getting ready', 'Leave the radio alone', 0);
+  // From the Home Screen the page has the whole display. In a browser it has what the toolbars leave.
+  if (!canFill) air.style.height = `${fromHome ? screen.height : innerHeight}px`;
   if (canFill) { try { await air.requestFullscreen({ navigationUI: 'hide' }); me.full = true; screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} }
   if (live !== me) return;
   let next, mic;
@@ -677,10 +695,12 @@ for (const x of document.querySelectorAll('[data-option]')) x.onclick = () => { 
 $('resetRate').onclick = () => { lines = refresh = null; store.set('lines', null); store.set('refresh', null); show(); };
 
 $('patternKeys').append(...Array.from({ length: PATTERNS }, (_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.dataset.pattern = i; b.onclick = () => setPattern(i); return b; }));
-$('appleNote').hidden = !apple || !!navigator.standalone;
+const share = '<svg class="i" style="display:inline-block;vertical-align:-5px"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+$('shareStep').innerHTML = /CriOS/.test(navigator.userAgent) ? `Tap Share ${share} in Chrome's address bar.` : `Tap Share ${share}. In Safari it may be behind the three dots by the address bar.`;
+$('anyway').onclick = () => { homeFirst = false; home(); };
 addEventListener('resize', show);
 document.fonts?.ready.then(show);
-const home = () => go(lines || store.get('khz', null) || store.get('welcomed', false) ? 'main' : 'hello');
+const home = () => go(homeFirst ? 'iphone' : lines || store.get('khz', null) || store.get('welcomed', false) ? 'main' : 'hello');
 $('understood').onclick = () => { store.set('warned', true); home(); };
 watchSpeed(); if (store.get('warned', false)) home(); else go('warn');
 </script>
